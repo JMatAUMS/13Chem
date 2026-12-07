@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Substitution Ladder</title>
+<style>
+:root{--bg:#F3F5FB;--surface:#FFFFFF;--ink:#1B1F3B;--muted:#5B6180;--line:#D9DEEC;--pos:#2E86AB;--neg:#D1495B;--gold:#E0A526;--ok:#2F7D6D;--bad:#B8344A;--chip:#E7EBF6;
+ --display:Cambria,Caladea,Georgia,serif;--body:Calibri,Carlito,Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12152B;--surface:#1B2040;--ink:#EEF1FA;--muted:#A3AACB;--line:#2E3560;--pos:#5BB3D6;--neg:#F0707F;--gold:#F4B942;--ok:#5CC2AC;--bad:#F0707F;--chip:#262C54;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12152B;--surface:#1B2040;--ink:#EEF1FA;--muted:#A3AACB;--line:#2E3560;--pos:#5BB3D6;--neg:#F0707F;--gold:#F4B942;--ok:#5CC2AC;--bad:#F0707F;--chip:#262C54;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;padding:20px max(16px,env(safe-area-inset-left,0px)) 40px}
+.wrap{max-width:1020px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+h1{font-family:var(--display);font-size:clamp(26px,4vw,34px);margin:0;line-height:1.15}
+.sub{color:var(--muted);margin:2px 0 0;font-size:15px}
+.score{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:18px}
+.tbtn{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:none;border-radius:999px;padding:4px 12px;cursor:pointer;margin-left:10px}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dot{width:34px;height:7px;border-radius:4px;background:var(--line)}
+.dot.now{background:var(--gold)}.dot.good{background:var(--ok)}.dot.half{background:var(--gold)}.dot.bad{background:var(--bad)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px}
+@media (max-width:780px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.fig{background:#FFFFFF;color:#1B1F3B;border-radius:10px;padding:10px;margin-top:10px}
+.fig svg{display:block;width:100%;height:auto}
+.card{background:#FFFFFF;color:#1B1F3B;border:2px solid #D9DEEC;border-radius:10px;padding:12px 14px;font-size:19px;margin-top:10px}
+.card b{color:#2B2D6E}
+.step{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.07em;margin:0 0 6px;font-weight:700}
+.q{margin:0 0 6px;font-weight:700;font-size:19px}
+.opts{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:10px 14px;text-align:left;min-height:46px}
+.opt:hover:not([disabled]){border-color:var(--pos)}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--surface))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--surface))}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.item{background:#FFFFFF;color:#1B1F3B;border:3px solid #D9DEEC;border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:150px;justify-content:center;position:relative}
+.item svg{width:100%;max-height:100px}
+.item .nm{font-weight:700;font-size:16px;text-align:center}
+.item .badge{position:absolute;left:6px;top:6px;width:30px;height:30px;border-radius:50%;background:#2B2D6E;color:#fff;font-weight:700;display:none;align-items:center;justify-content:center}
+.item.picked{border-color:#E0A526}.item.picked .badge{display:flex}
+.item.okp{border-color:#2F7D6D}.item.badp{border-color:#B8344A}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.primary{background:var(--ink);color:var(--bg);border:none;border-radius:10px;padding:11px 20px;font-weight:700;min-height:46px}
+.ghost{background:none;border:2px solid var(--line);border-radius:10px;padding:9px 16px;font-weight:700}
+.fb{margin:8px 0;padding:10px 12px;border-radius:10px;font-size:16px}
+.fb.good{background:color-mix(in srgb,var(--ok) 14%,var(--surface));border:1px solid var(--ok)}
+.fb.bad{background:color-mix(in srgb,var(--bad) 11%,var(--surface));border:1px solid var(--bad)}
+.note{color:var(--muted);font-size:14px}
+.big{font-family:var(--display);font-size:52px;line-height:1}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+sub,sup{font-size:.72em}
+.pad{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px}
+.pad-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:10px}
+.pad-head h2{font-family:var(--display);font-size:20px;margin:0 8px 0 0}
+.pad-head .sp{flex:1}
+.pad-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pad-tools button{font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.pad-tools button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.pad-tools .sw{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.pad-tools .sw.on{box-shadow:0 0 0 3px var(--gold)}
+.pad-box{position:relative;background:#FFFFFF;border:2px dashed #9AA3BC;border-radius:12px;overflow:hidden;
+ background-image:linear-gradient(#E7EBF6 1px,transparent 1px);background-size:100% 36px}
+.pad-box canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.pad-note{font-size:13px;color:var(--muted);margin:6px 2px 0}
+@media print{.pad{display:none}}
+</style></head><body><div class="wrap">
+<header><div><h1>Substitution Ladder</h1><p class="sub"><b>Results version</b> · Amines as nucleophiles · AQA 3.3.11.3 · six rounds, 12 marks</p></div>
+<div><span class="score" id="score">0 / 0</span><button class="tbtn" id="theme" title="Light / dark">◐ Theme</button></div></header>
+<div class="dots" id="dots"></div>
+<div id="app"></div>
+<section class="pad" id="pad" aria-label="Scribble pad">
+ <div class="pad-head"><h2>Scribble pad</h2><span class="note" style="margin:0">Working out only: not marked, not saved.</span><span class="sp"></span>
+  <div class="pad-tools">
+   <button type="button" data-pt="pen" class="on" title="Pen">✎ Pen</button>
+   <button type="button" class="sw on" data-pc="#1B1F3B" style="background:#1B1F3B" title="Black"></button>
+   <button type="button" class="sw" data-pc="#2E86AB" style="background:#2E86AB" title="Blue"></button>
+   <button type="button" class="sw" data-pc="#D1495B" style="background:#D1495B" title="Red"></button>
+   <button type="button" class="sw" data-pc="#2E9D4F" style="background:#2E9D4F" title="Green"></button>
+   <button type="button" data-pt="eraser" title="Eraser: rub over a line to remove it">Eraser</button>
+   <button type="button" id="padUndo" title="Undo">↶ Undo</button>
+   <button type="button" id="padClear" title="Clear the pad">Clear</button>
+   <button type="button" id="padTall" title="Make the pad taller">⇕ Taller</button>
+   <button type="button" id="padSave" title="Save the pad as a picture to paste into OneNote">Save picture</button>
+  </div></div>
+ <div class="pad-box"><canvas id="padCv" height="360"></canvas></div>
+ <p class="pad-note">Write with your stylus. Once the stylus has been used, fingers scroll the page instead of drawing.</p>
+</section>
+<p class="note">Results version: your results are only sent if you press Send and then Submit in the Microsoft Form, which records your school name for Mr Miller. This page only keeps a count of your attempts on this device.</p>
+</div>
+<script>
+var DATA={"rounds": [{"title": "Excess ammonia", "revisit": "Slides 6, 9", "card": "Bromoethane is heated with <b>excess ammonia</b> in ethanol in a sealed tube.", "steps": [{"type": "mc", "q": "What is the main organic product?", "why": "Lots of NH<sub>3</sub> means bromoethane is far more likely to meet NH<sub>3</sub> than the amine product.", "opts": [{"t": "CH<sub>3</sub>CH<sub>2</sub>NH<sub>2</sub> (ethylamine)", "ok": true}, {"t": "(CH<sub>3</sub>CH<sub>2</sub>)<sub>2</sub>NH", "why": "Forms only if the product meets more bromoethane; excess NH<sub>3</sub> makes this less likely."}, {"t": "(CH<sub>3</sub>CH<sub>2</sub>)<sub>4</sub>N<sup>+</sup> Br<sup>−</sup>", "why": "Needs excess bromoethane."}, {"t": "CH<sub>3</sub>CH<sub>2</sub>OH", "why": "That needs OH<sup>−</sup> (aqueous NaOH)."}]}, {"type": "mc", "q": "What is the role of NH<sub>3</sub> in the first step?", "why": "In step 2 a second NH<sub>3</sub> acts as a base.", "opts": [{"t": "nucleophile (electron pair donor)", "ok": true}, {"t": "base", "why": "That is its role in step 2, removing H<sup>+</sup>."}, {"t": "electrophile", "why": "Electrophiles accept electron pairs."}, {"t": "catalyst", "why": "It is used up."}]}]}, {"title": "Excess bromoethane", "revisit": "Slides 9–10", "card": "Ammonia is heated with a <b>large excess of bromoethane</b>.", "steps": [{"type": "mc", "q": "What is the main product?", "why": "Each amine still has a lone pair, so substitution continues until the quaternary salt.", "opts": [{"t": "(CH<sub>3</sub>CH<sub>2</sub>)<sub>4</sub>N<sup>+</sup> Br<sup>−</sup> (a quaternary ammonium salt)", "ok": true}, {"t": "CH<sub>3</sub>CH<sub>2</sub>NH<sub>2</sub>", "why": "Needs excess ammonia."}, {"t": "(CH<sub>3</sub>CH<sub>2</sub>)<sub>3</sub>N", "why": "Still has a lone pair, so it reacts again."}, {"t": "NH<sub>4</sub>Br only", "why": "That is a by-product."}]}, {"type": "mc", "q": "Why does the substitution stop at this product?", "why": "No lone pair, no nucleophile.", "opts": [{"t": "N has no lone pair left, so it cannot attack another bromoethane.", "ok": true}, {"t": "The N<sup>+</sup> repels the δ+ carbon.", "why": "Not the reason given in the specification."}, {"t": "All the ammonia has been used up.", "why": "The reason is about the product, not the ammonia."}, {"t": "It precipitates out of the ethanol.", "why": "Not the reason."}]}]}, {"title": "The mechanism", "revisit": "Slides 6–8", "card": "NH<sub>3</sub> + CH<sub>3</sub>CH<sub>2</sub>Br → ?", "steps": [{"type": "mc", "q": "Which curly arrow comes first?", "why": "The nucleophile's lone pair attacks the δ+ carbon; the C–Br bond breaks as the new bond forms.", "opts": [{"t": "From the lone pair on N to the δ+ carbon", "ok": true}, {"t": "From the N atom symbol to the carbon", "why": "Arrows start at a lone pair or a bond, not at an atom."}, {"t": "From Br to the carbon", "why": "Wrong direction: the C–Br electrons move to Br."}, {"t": "From the C–H bond to N", "why": "No C–H bond breaks."}]}, {"type": "mc", "q": "What forms after step 1?", "why": "Step 2: a second NH<sub>3</sub> removes H<sup>+</sup> from this ion.", "opts": [{"t": "CH<sub>3</sub>CH<sub>2</sub>NH<sub>3</sub><sup>+</sup> and Br<sup>−</sup>", "ok": true}, {"t": "CH<sub>3</sub>CH<sub>2</sub>NH<sub>2</sub> and HBr", "why": "That is after step 2 (and the HBr reacts with NH<sub>3</sub>)."}, {"t": "CH<sub>3</sub>CH<sub>2</sub><sup>+</sup> and Br<sup>−</sup>", "why": "No carbocation forms in this mechanism."}, {"t": "NH<sub>4</sub><sup>+</sup> and CH<sub>3</sub>CH<sub>2</sub><sup>−</sup>", "why": "Not formed."}]}]}, {"title": "An amine as the nucleophile", "revisit": "Slide 9", "card": "CH<sub>3</sub>CH<sub>2</sub>NH<sub>2</sub> + CH<sub>3</sub>CH<sub>2</sub>Br (1 : 1)", "steps": [{"type": "mc", "q": "What type of amine forms?", "why": "N now has two carbons bonded to it.", "opts": [{"t": "secondary: (CH<sub>3</sub>CH<sub>2</sub>)<sub>2</sub>NH", "ok": true}, {"t": "primary", "why": "The starting amine was already primary."}, {"t": "tertiary", "why": "That needs a third ethyl group."}, {"t": "quaternary", "why": "That needs four ethyl groups."}]}, {"type": "mc", "q": "Name the mechanism.", "why": "Same as for ammonia.", "opts": [{"t": "nucleophilic substitution", "ok": true}, {"t": "nucleophilic addition–elimination", "why": "That is with acyl chlorides."}, {"t": "electrophilic substitution", "why": "That is benzene."}, {"t": "free-radical substitution", "why": "That is alkanes with halogens in UV."}]}]}, {"title": "Cationic surfactants", "revisit": "Slide 10", "fig": "<svg viewBox=\"0 0 1000 180\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Carlito, Calibri, Arial, sans-serif\" style=\"\" role=\"img\"><defs><marker id=\"ah7\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#D1495B\"/></marker><marker id=\"rh7\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#1B1F3B\"/></marker><marker id=\"bh7\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#2E86AB\"/></marker></defs><rect width=\"1000\" height=\"180\" fill=\"#FFFFFF\"/><polyline points=\"60,110 102,80 144,110 186,80 228,110 270,80 312,110 354,80 396,110 438,80 480,110 522,80 564,110 606,80\" fill=\"none\" stroke=\"#1B1F3B\" stroke-width=\"3\"/><line x1=\"606\" y1=\"80\" x2=\"640\" y2=\"110\" stroke=\"#1B1F3B\" stroke-width=\"3\" stroke-linecap=\"round\"/><text x=\"656\" y=\"110\" font-size=\"30\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"bold\"><tspan>N</tspan></text><text x=\"678\" y=\"86\" font-size=\"26\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"bold\"><tspan>+</tspan></text><line x1=\"672\" y1=\"110\" x2=\"706\" y2=\"110\" stroke=\"#1B1F3B\" stroke-width=\"3\" stroke-linecap=\"round\"/><text x=\"730\" y=\"110\" font-size=\"26\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"normal\"><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan></text><line x1=\"656\" y1=\"92\" x2=\"656\" y2=\"62\" stroke=\"#1B1F3B\" stroke-width=\"3\" stroke-linecap=\"round\"/><text x=\"656\" y=\"46\" font-size=\"26\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"normal\"><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan></text><line x1=\"656\" y1=\"128\" x2=\"656\" y2=\"156\" stroke=\"#1B1F3B\" stroke-width=\"3\" stroke-linecap=\"round\"/><text x=\"656\" y=\"170\" font-size=\"26\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"normal\"><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan></text><text x=\"806\" y=\"110\" font-size=\"30\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"normal\"><tspan>Cl</tspan><tspan font-size=\"70%\" baseline-shift=\"45%\">−</tspan></text><text x=\"330\" y=\"160\" font-size=\"22\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#2B2D6E\" font-weight=\"normal\"><tspan>long non-polar tail (C16)</tspan></text><text x=\"676\" y=\"20\" font-size=\"22\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#2E86AB\" font-weight=\"normal\"><tspan>cationic head</tspan></text></svg>", "steps": [{"type": "mc", "q": "Which compound is a cationic surfactant?", "why": "Positive head, long non-polar tail.", "opts": [{"t": "CH<sub>3</sub>(CH<sub>2</sub>)<sub>15</sub>N<sup>+</sup>(CH<sub>3</sub>)<sub>3</sub> Cl<sup>−</sup>", "ok": true}, {"t": "CH<sub>3</sub>(CH<sub>2</sub>)<sub>15</sub>COO<sup>−</sup> Na<sup>+</sup>", "why": "That is a soap: an anionic surfactant."}, {"t": "(CH<sub>3</sub>)<sub>4</sub>N<sup>+</sup> Cl<sup>−</sup>", "why": "Quaternary, but no long tail."}, {"t": "CH<sub>3</sub>(CH<sub>2</sub>)<sub>15</sub>NH<sub>2</sub>", "why": "A primary amine: not ionic."}]}, {"type": "mc", "q": "Why does it stick to wet cotton or hair?", "why": "Opposite charges attract; the tails then coat the surface.", "opts": [{"t": "The positive N head is attracted to the negatively charged surface.", "ok": true}, {"t": "The tail forms hydrogen bonds with the cotton.", "why": "The tail is non-polar."}, {"t": "The head is negative and the fibre is positive.", "why": "Cationic means the head is positive."}, {"t": "It forms covalent bonds to the fibre.", "why": "The attraction is electrostatic."}]}]}, {"title": "Making a pure primary amine", "revisit": "Lesson 1 slide 9; this lesson slide 9", "card": "You need propylamine with <b>no</b> secondary amine in it.", "steps": [{"type": "mc", "q": "Which route is best?", "why": "Reduction of a nitrile gives only the primary amine.", "opts": [{"t": "Reduce propanenitrile with LiAlH<sub>4</sub>", "ok": true}, {"t": "Heat 1-bromopropane with excess ammonia", "why": "Gives mainly propylamine, but some further substitution still happens."}, {"t": "Heat ammonia with excess 1-bromopropane", "why": "Gives mainly the quaternary salt."}, {"t": "Heat propan-1-ol with ammonia", "why": "Not a route on the specification."}]}, {"type": "mc", "q": "Why does the nitrile route avoid further substitution?", "why": "Further substitution needs an amine to meet a halogenoalkane.", "opts": [{"t": "There is no halogenoalkane present for the amine to attack.", "ok": true}, {"t": "LiAlH<sub>4</sub> destroys secondary amines.", "why": "Not true."}, {"t": "The amine is protonated by LiAlH<sub>4</sub>.", "why": "LiAlH<sub>4</sub> is a reducing agent, not an acid."}, {"t": "Nitriles are electrophiles.", "why": "True for the C, but not the reason."}]}]}], "side": "<div class=\"fig\"><svg viewBox=\"0 0 1560 240\" xmlns=\"http://www.w3.org/2000/svg\" font-family=\"Carlito, Calibri, Arial, sans-serif\" style=\"\" role=\"img\"><defs><marker id=\"ah8\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto-start-reverse\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#D1495B\"/></marker><marker id=\"rh8\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"5\" markerHeight=\"5\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#1B1F3B\"/></marker><marker id=\"bh8\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"4\" markerHeight=\"4\" orient=\"auto\"><path d=\"M0 0 L10 5 L0 10 z\" fill=\"#2E86AB\"/></marker></defs><rect width=\"1560\" height=\"240\" fill=\"#FFFFFF\"/><text x=\"70\" y=\"120\" font-size=\"30\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"bold\"><tspan>NH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan></text><text x=\"70\" y=\"168\" font-size=\"22\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#2B2D6E\" font-weight=\"normal\"><tspan>ammonia</tspan></text><circle cx=\"64\" cy=\"92\" r=\"3.6\" fill=\"#1B1F3B\"/><circle cx=\"76\" cy=\"92\" r=\"3.6\" fill=\"#1B1F3B\"/><line x1=\"130\" y1=\"120\" x2=\"285\" y2=\"120\" stroke=\"#1B1F3B\" stroke-width=\"3\" marker-end=\"url(#rh8)\"/><text x=\"207.5\" y=\"92\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"normal\"><tspan>+ CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan><tspan>Br</tspan></text><text x=\"380\" y=\"120\" font-size=\"30\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"bold\"><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan><tspan>NH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan></text><text x=\"380\" y=\"168\" font-size=\"22\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#2B2D6E\" font-weight=\"normal\"><tspan>primary</tspan></text><line x1=\"485\" y1=\"120\" x2=\"605\" y2=\"120\" stroke=\"#1B1F3B\" stroke-width=\"3\" marker-end=\"url(#rh8)\"/><text x=\"545.0\" y=\"92\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"normal\"><tspan>+ CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan><tspan>Br</tspan></text><text x=\"700\" y=\"120\" font-size=\"30\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"bold\"><tspan>(CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan><tspan>)</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan><tspan>NH</tspan></text><text x=\"700\" y=\"168\" font-size=\"22\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#2B2D6E\" font-weight=\"normal\"><tspan>secondary</tspan></text><line x1=\"805\" y1=\"120\" x2=\"935\" y2=\"120\" stroke=\"#1B1F3B\" stroke-width=\"3\" marker-end=\"url(#rh8)\"/><text x=\"870.0\" y=\"92\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"normal\"><tspan>+ CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan><tspan>Br</tspan></text><text x=\"1030\" y=\"120\" font-size=\"30\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"bold\"><tspan>(CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan><tspan>)</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan><tspan>N</tspan></text><text x=\"1030\" y=\"168\" font-size=\"22\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#2B2D6E\" font-weight=\"normal\"><tspan>tertiary</tspan></text><line x1=\"1135\" y1=\"120\" x2=\"1235\" y2=\"120\" stroke=\"#1B1F3B\" stroke-width=\"3\" marker-end=\"url(#rh8)\"/><text x=\"1185.0\" y=\"92\" font-size=\"20\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"normal\"><tspan>+ CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan><tspan>Br</tspan></text><text x=\"1370\" y=\"120\" font-size=\"30\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"bold\"><tspan>(CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">3</tspan><tspan>CH</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">2</tspan><tspan>)</tspan><tspan font-size=\"70%\" baseline-shift=\"-22%\">4</tspan><tspan>N</tspan><tspan font-size=\"70%\" baseline-shift=\"45%\">+</tspan><tspan> Br</tspan><tspan font-size=\"70%\" baseline-shift=\"45%\">−</tspan></text><text x=\"1370\" y=\"168\" font-size=\"22\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#2B2D6E\" font-weight=\"normal\"><tspan>quaternary salt</tspan></text><text x=\"780\" y=\"218\" font-size=\"21\" text-anchor=\"middle\" dominant-baseline=\"central\" fill=\"#1B1F3B\" font-weight=\"normal\"><tspan>every amine still has a lone pair on N, so it attacks the next bromoethane; the quaternary ion has none, so it stops</tspan></text></svg></div>"};
+var R=DATA.rounds, cur=0, stepI=0, score=0, results=[];
+var app=document.getElementById('app');
+function $(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild;}
+function dots(){var d=document.getElementById('dots');d.innerHTML='';R.forEach(function(r,i){var e=document.createElement('div');var res=results[i];
+ e.className='dot'+(i===cur&&res===undefined?' now':'')+(res===undefined?'':res===2?' good':res===1?' half':' bad');d.appendChild(e);});
+ document.getElementById('score').textContent=score+' / '+(results.filter(function(x){return x!==undefined}).length*2);}
+function round(){
+ if(cur>=R.length){return summary();}
+ stepI=0; results[cur]=undefined; var r=R[cur]; r._got=0; dots();
+ app.innerHTML='';
+ var m=$('<div class="main"></div>');
+ var left=$('<div class="panel"><p class="step">Round '+(cur+1)+' of '+R.length+(r.stretch?' · stretch':'')+'</p><p class="q">'+r.title+'</p>'+(r.card?'<div class="card">'+r.card+'</div>':'')+(r.fig?'<div class="fig">'+r.fig+'</div>':'')+(!r.card&&!r.fig&&DATA.side?DATA.side:'')+'</div>');
+ var right=$('<div class="panel" id="steps"></div>');
+ m.appendChild(left);m.appendChild(right);app.appendChild(m);
+ nextStep();
+}
+function nextStep(){
+ var r=R[cur], box=document.getElementById('steps');
+ if(stepI>=r.steps.length){
+   results[cur]=r._got; dots();
+   var b=$('<div class="row" style="margin-top:12px"><button class="primary">'+(cur+1<R.length?'Next round →':'See my score →')+'</button></div>');
+   b.querySelector('button').onclick=function(){cur++;round();window.scrollTo(0,0);};
+   box.appendChild(b);b.querySelector('button').focus();return;}
+ var s=r.steps[stepI];
+ var wrap=$('<div style="margin-bottom:14px"><p class="step">Part '+(stepI+1)+' · 1 mark</p><p class="q">'+s.q+'</p></div>');
+ box.appendChild(wrap);
+ if(s.type==='rank') rankStep(wrap,s); else mcStep(wrap,s);
+}
+function done(wrap,ok,why){
+ var r=R[cur]; if(ok){r._got++;score++;} if(window.Vanessa){if(ok)Vanessa.right(true);else Vanessa.wrong();}
+ wrap.appendChild($('<div class="fb '+(ok?'good':'bad')+'"><b>'+(ok?'Correct.':'Not quite.')+'</b> '+why+'</div>'));
+ dots(); stepI++; nextStep();
+}
+function mcStep(wrap,s){
+ var o=$('<div class="opts"></div>'); wrap.appendChild(o);
+ var order=s.opts.map(function(_,i){return i;});
+ if(!s.fixed){for(var i=order.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=order[i];order[i]=order[j];order[j]=t;}}
+ var btns=[];
+ order.forEach(function(i){var op=s.opts[i];var b=$('<button class="opt">'+op.t+'</button>');o.appendChild(b);btns.push([b,op]);
+  b.onclick=function(){btns.forEach(function(p){p[0].disabled=true;if(p[1].ok)p[0].classList.add('right');});
+   if(!op.ok)b.classList.add('wrong');
+   done(wrap,!!op.ok,(op.ok?'':op.why+' ')+s.why);};});
+}
+function rankStep(wrap,s){
+ var picked=[];
+ var g=$('<div class="items"></div>');wrap.appendChild(g);
+ var els=s.items.map(function(it,i){var e=$('<button class="item"><span class="badge"></span>'+(it.svg||'')+'<span class="nm">'+it.t+'</span></button>');g.appendChild(e);
+  e.onclick=function(){if(e.disabled)return;var k=picked.indexOf(i);if(k>=0){picked.splice(k,1);}else{picked.push(i);}paint();};return e;});
+ var ctl=$('<div class="row"><button class="primary" disabled>Check order</button><button class="ghost">Clear</button><span class="note">Tap the strongest base first.</span></div>');wrap.appendChild(ctl);
+ var chk=ctl.children[0],clr=ctl.children[1];
+ function paint(){els.forEach(function(e,i){var k=picked.indexOf(i);e.classList.toggle('picked',k>=0);e.querySelector('.badge').textContent=k>=0?(k+1):'';});chk.disabled=picked.length!==s.items.length;}
+ clr.onclick=function(){picked=[];paint();};
+ chk.onclick=function(){chk.disabled=true;clr.disabled=true;els.forEach(function(e){e.disabled=true;});
+  var ok=picked.every(function(v,k){return v===s.answer[k];});
+  els.forEach(function(e,i){e.classList.add(picked.indexOf(i)===s.answer.indexOf(i)?'okp':'badp');});
+  var correct=s.answer.map(function(i){return s.items[i].t;}).join(' &gt; ');
+  done(wrap,ok,'Order: '+correct+'. '+s.why);};
+}
+/* ===== Results sending (Microsoft Form, school sign-in; no pupil data stored here) ===== */
+var RESULTS={act:'24.02 Substitution Ladder',form:'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=5m8jzfatG0i-zfN_1xhlWAHZpTqe8MJKndlJr0KQrlxUNUhNVTdRVUk3Q1dJMUxUV1VCUEQ1MEJRVC4u',f:{"act": "r725ba2cf7e4e4372b40312d1227016e6", "score": "r81453d0887eb4eaea5cddc8ff98fa5cb", "outof": "ra2ea202096134210bacfe266e7559e40", "attempt": "r07c03d7334c94849b1dfbab5d8b43667", "mins": "r63d63209487b4f1497d0bef0d331cab9", "answers": "rd3399eefcb6b43658e34688bae81681d", "check": "re31811e9ff174aa0a9a5e6f8193ee9b6"},salt:'AUMSchem'};
+var runStart=Date.now();
+function rsAttempt(bump){var k='chem-attempts-'+RESULTS.act,n=0;try{n=parseInt(localStorage.getItem(k)||'0',10)||0;if(bump){n++;localStorage.setItem(k,String(n));}}catch(e){if(bump)n=(window._rsN=(window._rsN||0)+1);}return n||1;}
+function rsCheck(s){s=(s+new Array(401).join('~')).slice(0,400);var t=0;for(var i=0;i<s.length;i++)t+=s.charCodeAt(i)*(i+1);return t%9973;}
+function rsPayload(){var parts=[],got=0,n=0;R.forEach(function(r,k){var m=results[k]||0;r.steps.forEach(function(x,j){parts.push('R'+(k+1)+'Q'+(j+1)+'='+(j<m?1:0));});n+=r.steps.length;got+=m;});
+  var a=parts.join(';'),att=window._rsAttempt||1,mins=Math.max(1,Math.round((Date.now()-runStart)/60000));
+  var chk=rsCheck(RESULTS.act+'|'+got+'|'+n+'|'+att+'|'+a+'|'+RESULTS.salt);
+  var q=[['act',RESULTS.act],['score',got],['outof',n],['attempt',att],['mins',mins],['answers',a],['check',chk]]
+    .map(function(p){return RESULTS.f[p[0]]+'='+encodeURIComponent(String(p[1]));}).join('&');
+  return RESULTS.form+'&'+q;}
+function rsSend(){var url=rsPayload(),w=null;try{w=window.open(url,'_blank','noopener');}catch(e){}
+  var m=document.getElementById('rsMsg');
+  m.innerHTML='<b>The results form has opened in a new tab.</b> Check you are signed in with your school account, then press <b>Submit</b> there.'+
+    '<br>No tab? <a href="'+url+'" target="_blank" rel="noopener">Open the results form</a>.';}
+
+function summary(){
+ dots(); window._rsAttempt=rsAttempt(true); var tot=R.length*2;
+ var rows=R.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+r.title+'</td><td>'+results[i]+' / 2</td><td>'+(results[i]<2?r.revisit:'✓')+'</td></tr>';}).join('');
+ app.innerHTML='<div class="panel"><p class="step">Finished</p><div class="big">'+score+' / '+tot+'</div><p>Write this score on the Task slide in OneNote, with the idea that caught you out.</p>'+
+ '<table><tr><th>Round</th><th>Question</th><th>Mark</th><th>Revisit</th></tr>'+rows+'</table><div class="row" style="margin-top:14px"><button class="primary" id="rsSend" style="margin-right:10px">Send my results to Mr Miller</button><button class="ghost" id="again">Try again</button></div><p class="note" id="rsMsg" style="margin-top:10px">Press <b>Send</b> so Mr Miller can see which slides to revisit. It opens a Microsoft Form with your results filled in; just press Submit.</p></div>';
+ document.getElementById('rsSend').onclick=rsSend;document.getElementById('again').onclick=function(){runStart=Date.now();cur=0;score=0;results=[];if(window.Vanessa)Vanessa.reset();round();};
+ if(window.Vanessa)Vanessa.finish(score,tot,function(){document.getElementById('again').click();});
+}
+document.getElementById('theme').onclick=function(){var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';};
+round();
+</script><script id="bondfix">
+/* bond-to-atom label fixer: makes every bond meet the bonded atom of a written group (e.g. H3C–, HO–, –NH2) */
+(function(){
+  var SUBD='₀₁₂₃₄₅₆₇₈₉';
+  var LABEL=/^[A-Z][A-Za-z0-9₀-₉]*$/;
+  function chars(t){return t.textContent.replace(/\s+/g,'');}
+  function groups(s){ // [{h:'C',n:'',hh:'H',hn:'₃'}] heavy atom + attached H count
+    var re=/([A-Z][a-z]?)([0-9₀-₉]*)/g,m,out=[],cur=null;
+    while((m=re.exec(s))){ if(m[1]==='H'){ if(cur){cur.H='H';cur.hn=m[2];} else out.push({a:'',n:'',H:'H',hn:m[2]}); }
+      else { cur={a:m[1],n:m[2],H:'',hn:''}; out.push(cur);} }
+    return out; }
+  function rebuild(t,newStr){ // rewrite label text keeping subscript styling
+    var subT=null,dy=0;
+    [].forEach.call(t.querySelectorAll('tspan'),function(sp){ if(/^[0-9]+$/.test(sp.textContent)&&!subT) subT=sp; });
+    while(t.firstChild) t.removeChild(t.firstChild);
+    if(!subT){ t.textContent=newStr; return; }
+    var dyv=parseFloat(subT.getAttribute('dy')||'0'), inSub=false;
+    for(var i=0;i<newStr.length;i++){ var c=newStr[i],isD=/[0-9]/.test(c);
+      if(isD){ var sp=subT.cloneNode(false); sp.removeAttribute('x'); if(!inSub){ if(dyv) sp.setAttribute('dy',dyv); } else sp.removeAttribute('dy'); sp.textContent=c; t.appendChild(sp); inSub=true; }
+      else { var n=document.createElementNS('http://www.w3.org/2000/svg','tspan'); if(inSub&&dyv) n.setAttribute('dy',-dyv); n.textContent=c; t.appendChild(n); inSub=false; } }
+  }
+  function reverseLabel(s){ var g=groups(s); var allC=g.every(function(x){return x.a==='C'||x.a==='';});
+    var flip=function(x){return x.H+x.hn+x.a+x.n;}; var keep=function(x){return x.a+x.n+x.H+x.hn;};
+    if(s[0]==='H'){ // H-first form -> heavy-first form
+      var gg=s.match(/(H[0-9₀-₉]*)?([A-Z][a-z]?[0-9₀-₉]*)/g)||[]; // e.g. H3C, HO
+      var parts=[];var re=/(H[0-9₀-₉]*)?([A-Z][a-z]?)([0-9₀-₉]*)/g,m;while((m=re.exec(s))){parts.push({H:m[1]?'H':'',hn:m[1]?m[1].slice(1):'',a:m[2],n:m[3]});}
+      parts=parts.filter(function(p){return p.a!=='H';});
+      var allC2=parts.every(function(p){return p.a==='C';});
+      return (allC2?parts:parts.slice().reverse()).map(keep).join(''); }
+    return (allC?g:g.slice().reverse()).map(flip).join(''); }
+  function ctmKey(el){var m=el.getCTM&&el.getCTM();return m?[m.a,m.b,m.c,m.d,m.e,m.f].map(function(v){return v.toFixed(2);}).join(','):'';}
+  function bondsOf(svg){ var out=[];
+    [].forEach.call(svg.querySelectorAll('line'),function(l){ if(l.getAttribute('marker-end')||l.getAttribute('marker-start')) return;
+      var da=l.getAttribute('stroke-dasharray'); if(da&&da!=='none') return;
+      var a=[+l.getAttribute('x1'),+l.getAttribute('y1')],b=[+l.getAttribute('x2'),+l.getAttribute('y2')],k=ctmKey(l);
+      out.push({P:a,Q:b,el:l,end:1,k:k}); out.push({P:b,Q:a,el:l,end:2,k:k}); });
+    return out; }
+  function hFirstLabel(s){return s[0]==='H';}
+  function fixSvg(svg){
+    var bonds=bondsOf(svg); if(!bonds.length) return;
+    [].forEach.call(svg.querySelectorAll('text'),function(t){
+      if(t.getAttribute('data-bondfix')) return;
+      var s=chars(t); if(!s||s.length>12||!LABEL.test(s)) return;
+      var g=groups(s), heavy=g.filter(function(x){return x.a;}); if(!heavy.length) return;
+      var hasH=/H/.test(s); if(!hasH && heavy.length<2) return;
+      var bb; try{bb=t.getBBox();}catch(e){return;} if(!bb.width) return;
+      var fs=bb.height, k=ctmKey(t), mid=bb.y+bb.height/2;
+      var mine=bonds.filter(function(b){ if(b.k!==k) return false;
+        var dx=Math.max(bb.x-b.P[0],0,b.P[0]-(bb.x+bb.width)), dy=Math.max(bb.y-b.P[1],0,b.P[1]-(bb.y+bb.height));
+        if(Math.hypot(dx,dy)>fs*0.6) return false;
+        var L=Math.hypot(b.Q[0]-b.P[0],b.Q[1]-b.P[1]); if(L<fs*0.45||L>fs*6) return false;
+        if(b.Q[0]>bb.x&&b.Q[0]<bb.x+bb.width&&b.Q[1]>bb.y&&b.Q[1]<bb.y+bb.height) return false;
+        b.v=[(b.Q[0]-b.P[0])/L,(b.Q[1]-b.P[1])/L];
+        // the bond must point away from the label (not just pass near it)
+        var cx0=bb.x+bb.width/2, cy0=bb.y+bb.height/2, wx=b.P[0]-cx0, wy=b.P[1]-cy0, wl=Math.hypot(wx,wy)||1;
+        var cos=(wx*b.v[0]+wy*b.v[1])/wl; if(cos<0.35) return false;
+        // and the far end must be further from the label centre than the near end
+        if(Math.hypot(b.Q[0]-cx0,b.Q[1]-cy0)<=wl) return false;
+        return true; });
+      if(!mine.length) return;
+      var R=mine.filter(function(b){return b.v[0]>0.35;}), Lf=mine.filter(function(b){return b.v[0]<-0.35;});
+      var V=mine.filter(function(b){return Math.abs(b.v[0])<=0.35;});
+      if(R.length&&Lf.length) return; // bonds on both sides: inline group, leave
+      var parts=[],re=/(H[0-9₀-₉]*)?([A-Z][a-z]?)([0-9₀-₉]*)(H?)([0-9₀-₉]*)/g,m;
+      // parse into heavy-atom groups with attached H (either side)
+      var gs=[]; (function(){ var re2=/([A-Z][a-z]?)([0-9₀-₉]*)/g,mm,cur=null,pendingH=null;
+        while((mm=re2.exec(s))){ if(mm[1]==='H'){ if(cur&&!cur.h){cur.h='H'+mm[2];} else pendingH='H'+mm[2]; }
+          else { cur={a:mm[1]+mm[2],h:''}; if(pendingH){cur.h=pendingH;pendingH=null;} gs.push(cur);} } })();
+      if(!gs.length) return;
+      var allC=gs.every(function(g){return g.a==='C';});
+      var hc=function(g){var d=g.h.slice(1);d=d.replace(/[₀-₉]/g,function(c){return SUBD.indexOf(c);});return g.h?(d?+d:1):0;};
+      var side = R.length ? 'R' : (Lf.length ? 'L' : 'V');
+      var order=gs.slice();
+      if(allC&&order.length>1){ // terminal CH3 goes away from the bond
+        if(side==='R' && hc(order[order.length-1])>hc(order[0])) order.reverse();
+        if(side!=='R' && hc(order[0])>hc(order[order.length-1])) order.reverse(); }
+      else if(!allC && side==='R' && !hFirstLabel(s)) order.reverse();
+      var str = side==='R' ? order.map(function(g){return g.h+g.a;}).join('') : order.map(function(g){return g.a+g.h;}).join('');
+      var changed=false;
+      if(str!==s){ rebuild(t,str); changed=true; }
+      t.setAttribute('text-anchor','start');
+      var xs=+t.getAttribute('x');
+      // bonded heavy atom index: last heavy for R, first heavy otherwise
+      var idx=-1; for(var i=0;i<str.length;i++){ if(/[A-Z]/.test(str[i])&&str[i]!=='H'){ if(side==='R') idx=i; else if(idx<0) idx=i; } }
+      var e=t.getExtentOfChar(idx), cx=e.x+e.width/2, dxShift=0;
+      var bnd=(V[0]||R[0]||Lf[0]);
+      if(Math.abs(bnd.v[1])>0.35){ // angled or vertical bond: put the atom centre where the bond points
+        var r=fs*0.55, hx=bnd.P[0]-bnd.v[0]*r; dxShift=hx-cx; }
+      else if(side==='R'){ var gap=Math.max(2,bnd.P[0]-(bb.x+bb.width)); dxShift=(bnd.P[0]-gap)-(e.x+e.width); }
+      else { var gapL=Math.max(2,bb.x-bnd.P[0]); dxShift=(bnd.P[0]+gapL)-e.x; }
+      t.setAttribute('x',(xs+dxShift).toFixed(1)); t.setAttribute('data-bondfix',(changed?'r':'')+dxShift.toFixed(1));
+      [].forEach.call(t.querySelectorAll('tspan[x]'),function(sp){sp.setAttribute('x',(+sp.getAttribute('x')+dxShift).toFixed(1));});
+      // a second, horizontal bond on a label fixed by a vertical bond: pull it to the atom
+      if(V.length){ e=t.getExtentOfChar(idx);
+        R.concat(Lf).forEach(function(b2){ if(Math.abs(b2.v[1])>0.35) return; var nx=b2.v[0]>0? e.x+e.width+fs*0.12 : e.x-fs*0.12; b2.el.setAttribute(b2.end===1?'x1':'x2',nx.toFixed(1)); }); }
+    });
+  }
+  function fitView(svg){ var vb=svg.getAttribute('viewBox'); if(!vb) return; if(!svg.querySelector('text[data-bondfix]')) return;
+    var v=vb.trim().split(/[\s,]+/).map(Number), x0=v[0],y0=v[1],x1=v[0]+v[2],y1=v[1]+v[3], g=null;
+    [].forEach.call(svg.querySelectorAll('text[data-bondfix]'),function(t){ var b=t.getBBox(); var m=t.getCTM(), sm=svg.getCTM(); if(!m||!sm) return;
+      // only handle untransformed text
+      x0=Math.min(x0,b.x-4); x1=Math.max(x1,b.x+b.width+4); y0=Math.min(y0,b.y-2); y1=Math.max(y1,b.y+b.height+2); });
+    if(x0<v[0]||y0<v[1]||x1>v[0]+v[2]||y1>v[1]+v[3]){ var w=x1-x0,h=y1-y0;
+      var W=parseFloat(svg.getAttribute('width')), H=parseFloat(svg.getAttribute('height'));
+      if(W&&!/%/.test(svg.getAttribute('width'))) svg.setAttribute('width',(W*w/v[2]).toFixed(0));
+      if(H&&!/%/.test(svg.getAttribute('height'))) svg.setAttribute('height',(H*h/v[3]).toFixed(0));
+      svg.setAttribute('viewBox',[x0,y0,w,h].map(function(n){return n.toFixed(1);}).join(' ')); } }
+  function run(){
+    var st=document.createElement('style'); st.textContent='.slide{display:block!important}'; (document.head||document.documentElement).appendChild(st);
+    try{ [].forEach.call(document.querySelectorAll('svg'),function(svg){ try{fixSvg(svg);fitView(svg);}catch(e){} }); } finally { st.remove(); } }
+  window.__bondFix=run;
+  var pending=false;
+  function sched(){ if(pending) return; pending=true; requestAnimationFrame(function(){ pending=false; run(); }); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
+  window.addEventListener('load',run);
+  try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].addedNodes.length){ sched(); break; } } }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  window.addEventListener('beforeprint',run);
+})();
+
+</script>
+<script>window.VANESSA_HINTS=["Hint: the curly arrow starts from the lone pair on N.","Hint: the product amine is itself a nucleophile, so it attacks again.","Hint: use excess ammonia to make mainly the primary amine."];</script>
+<!-- ===== Vanessa the Vanadium Chameleon (drop-in component, v1) ===== -->
+<style>
+.vn{position:fixed;right:14px;bottom:14px;z-index:50;width:220px;font-family:Calibri,Carlito,Arial,sans-serif;color:#1B1F3B;pointer-events:none}
+.vn *{box-sizing:border-box}
+.vn-card{pointer-events:auto;position:relative;background:#FFFFFF;border:2px solid #D9DEEC;border-radius:16px;padding:6px 8px 8px;box-shadow:0 6px 18px rgba(20,24,50,.18)}
+.vn-card svg{display:block;width:100%;height:auto;overflow:visible}
+.vn-tag{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;margin-top:2px}
+.vn-tag b{font-family:Cambria,Caladea,Georgia,serif;font-size:16px}
+.vn-ox{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--vl);color:#1B1F3B;transition:background .8s}
+.vn-ox sub,.vn-ox sup{font-size:.72em}
+.vn-x{pointer-events:auto;position:absolute;top:4px;right:6px;width:24px;height:24px;border:none;border-radius:50%;background:#EEF1F8;color:#1B1F3B;font:700 15px/24px Calibri,Arial,sans-serif;cursor:pointer;padding:0}
+.vn-bub{pointer-events:auto;position:relative;background:#FFFFFF;color:#1B1F3B;border:2px solid var(--vc);border-radius:14px;padding:8px 11px;margin-bottom:10px;font-size:15px;line-height:1.35;box-shadow:0 4px 12px rgba(20,24,50,.15);opacity:0;transform:translateY(6px) scale(.96);transition:opacity .25s,transform .25s,border-color .8s}
+.vn-bub.on{opacity:1;transform:none}
+.vn-bub::after{content:"";position:absolute;bottom:-9px;right:46px;width:14px;height:14px;background:#FFFFFF;border-right:2px solid var(--vc);border-bottom:2px solid var(--vc);transform:rotate(45deg);transition:border-color .8s}
+.vn-bub sub,.vn-bub sup{font-size:.72em}
+.vn-bub.hint{border-width:3px}
+.vn-bub .vn-hrow{display:flex;justify-content:flex-end}
+.vn-bub button{font:inherit;font-weight:700;margin-top:6px;border:none;border-radius:8px;padding:5px 10px;background:var(--vc);color:#FFFFFF;cursor:pointer}
+.vn-mini{position:fixed;right:14px;bottom:14px;z-index:50;width:58px;height:58px;border-radius:50%;border:3px solid #FFFFFF;background:var(--vc);box-shadow:0 4px 12px rgba(20,24,50,.25);cursor:pointer;padding:0;transition:background .8s}
+.vn-mini svg{width:100%;height:100%}
+.vn-hide{display:none!important}
+.vn .vfill{fill:var(--vc);transition:fill .9s}
+.vn .vdark{stroke:var(--vd);transition:stroke .9s}
+.vn .vdfill{fill:var(--vd);transition:fill .9s}
+.vn .vlight{stroke:var(--vl);transition:stroke .9s}
+.vn .vstroke{stroke:var(--vc);transition:stroke .9s}
+#vn-bodyg{transform-box:fill-box;transform-origin:50% 100%;animation:vn-breathe 3.2s ease-in-out infinite}
+#vn-tail{transform-origin:72px 120px;animation:vn-tail 4s ease-in-out infinite}
+#vn-head{transform-origin:150px 112px;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+#vn-headbob{transform-origin:150px 112px;animation:vn-bob 5s ease-in-out infinite}
+#vn-pupil{transition:transform .35s ease-out}
+#vn-lid{transform-box:fill-box;transform-origin:50% 0;transition:transform .35s}
+#vn-tng{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0)}
+#vn-mouth{transition:d .5s}
+#vn-blush{transition:opacity .6s}
+@keyframes vn-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.05)}}
+@keyframes vn-tail{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+@keyframes vn-bob{0%,100%{transform:rotate(0)}30%{transform:rotate(2.5deg)}70%{transform:rotate(-1.5deg)}}
+@media (max-width:780px){.vn{width:160px}.vn-bub{font-size:14px}body{padding-bottom:230px!important}}
+@media (prefers-reduced-motion:reduce){#vn-bodyg,#vn-tail,#vn-headbob{animation:none}}
+.vn-conf{position:fixed;inset:0;pointer-events:none;z-index:49;overflow:hidden}
+.vn-conf i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px}
+</style>
+
+<div class="vn" id="vn" aria-live="polite">
+ <div class="vn-bub" id="vn-bub"></div>
+ <div class="vn-card">
+  <button class="vn-x" id="vn-x" title="Shrink Vanessa" aria-label="Shrink Vanessa">–</button>
+  <svg viewBox="0 0 240 172" role="img" aria-label="Vanessa the vanadium chameleon">
+   <defs><clipPath id="vn-eyeclip"><circle cx="182" cy="99" r="10.5"/></clipPath></defs>
+   <g id="vn-fx"></g>
+   <path d="M8 156 Q120 146 232 154" stroke="#8B5E34" stroke-width="10" stroke-linecap="round" fill="none"/>
+   <path d="M196 152 q10 -16 26 -12 q-8 14 -26 12z" fill="#6BA34A"/>
+   <g id="vn-all">
+    <g id="vn-tail"><path class="vstroke" d="M72 122 C44 126 30 150 46 162 C60 171 76 154 63 147 C56 143 52 152 57 155" stroke-width="12" stroke-linecap="round" fill="none"/></g>
+    <path class="vdark" d="M90 136 L82 152" stroke-width="8" stroke-linecap="round"/>
+    <path class="vdark" d="M138 137 L146 152" stroke-width="8" stroke-linecap="round"/>
+    <g id="vn-bodyg">
+     <ellipse class="vfill" cx="112" cy="116" rx="46" ry="28"/>
+     <path class="vlight" d="M74 124 Q112 148 152 126" stroke-width="6" stroke-linecap="round" fill="none"/>
+     <g class="vdfill" opacity=".45"><circle cx="98" cy="106" r="4.5"/><circle cx="117" cy="100" r="3.5"/><circle cx="131" cy="112" r="4.5"/><circle cx="92" cy="121" r="3"/><circle cx="112" cy="118" r="3"/></g>
+     <path class="vdfill" d="M69.4 108.5 L65.6 100.4 L74.6 101.7ZM74.6 101.7 L73.1 90.8 L83.0 95.9ZM83.0 95.9 L84.8 84.8 L93.9 91.8ZM93.9 91.8 L98.4 81.1 L106.3 89.7ZM106.3 89.7 L112.8 80.0 L119.2 89.8ZM119.2 89.8 L127.2 81.4 L131.4 92.2ZM131.4 92.2 L139.8 87.2 L142.1 96.5Z" stroke-linejoin="round"/>
+    </g>
+    <g id="vn-head"><g id="vn-headbob">
+     <path class="vfill" d="M144 98 Q158 74 186 79 Q207 86 215 106 Q217 119 204 125 Q180 133 150 127 Q138 112 144 98Z"/>
+     <path class="vdark" d="M145.5 96 Q158 75 186 80" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+     <circle class="vfill vdark" cx="182" cy="99" r="14.5" stroke-width="2"/>
+     <circle cx="182" cy="99" r="10.5" fill="#FFFFFF"/>
+     <g id="vn-pupil"><circle cx="182" cy="99" r="5.2" fill="#1B1F3B"/><circle cx="184" cy="97" r="1.7" fill="#FFFFFF"/></g>
+     <g clip-path="url(#vn-eyeclip)"><rect id="vn-lid" class="vfill" x="170" y="88" width="24" height="23"/></g>
+     <ellipse id="vn-blush" cx="198" cy="116" rx="5.5" ry="3.2" fill="#F29BB2" opacity="0"/>
+     <path id="vn-mouth" d="M180 121 Q196 128 211 116" stroke="#1B1F3B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+     <ellipse id="vn-mo" cx="210.5" cy="116.8" rx="3.6" ry="2.8" fill="#1B1F3B" opacity="0"/>
+     <g id="vn-e2" opacity="0" style="transform-box:fill-box;transform-origin:50% 50%"><circle cx="213" cy="117" r="8" fill="#2E86AB"/><text x="213" y="121" font-size="10" text-anchor="middle" fill="#FFFFFF" font-weight="bold" font-family="Calibri,Arial,sans-serif">e⁻</text></g>
+     <g id="vn-tng"><path d="M211 116 L236 100" stroke="#E06C93" stroke-width="3.5" stroke-linecap="round"/><circle cx="236" cy="100" r="5" fill="#E06C93"/></g>
+    </g></g>
+   </g>
+   <g id="vn-e" opacity="0"><circle cx="236" cy="100" r="9" fill="#2E86AB"/><text x="236" y="104" font-size="11" text-anchor="middle" fill="#FFFFFF" font-weight="bold" font-family="Calibri,Arial,sans-serif">e⁻</text></g>
+  </svg>
+  <div class="vn-tag"><b>Vanessa</b><span class="vn-ox" id="vn-ox"></span></div>
+ </div>
+</div>
+<button class="vn-mini vn-hide" id="vn-mini" title="Show Vanessa" aria-label="Show Vanessa"><svg viewBox="0 0 60 60"><circle cx="34" cy="28" r="11" fill="#FFFFFF"/><circle cx="35" cy="28" r="5" fill="#1B1F3B"/><path d="M20 42 Q32 48 44 40" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>
+
+<script>
+/* Optional: set window.VANESSA_HINTS=[...] before this block for topic hints. Hints stay on screen until the pupil clicks Got it, answers again (her next reaction replaces it) or moves on (score(...,true) or reset). Vanessa API: Vanessa.score(got, possible) (kept for compatibility; colour now follows right/wrong) · .right(firstTime) · .wrong() · .finish(got, total) · .reset() · .say(html) */
+window.Vanessa=(function(){
+var B=[
+ {min:0, c:'#EDB91E',d:'#A87F0C',l:'#FBE7A1',ion:'VO<sub>2</sub><sup>+</sup>',ox:'+5',col:'yellow'},
+ {min:40,c:'#4A90D9',d:'#235E9E',l:'#C6DDF5',ion:'VO<sup>2+</sup>',ox:'+4',col:'blue'},
+ {min:65,c:'#3FAE6A',d:'#1E7A44',l:'#C3E8D0',ion:'V<sup>3+</sup>',ox:'+3',col:'green'},
+ {min:85,c:'#8E6CD9',d:'#5B3FA8',l:'#DCD0F6',ion:'V<sup>2+</sup>',ox:'+2',col:'purple'}];
+var LOOK={0:{lid:.18,tilt:-6,blush:0,m:'M182 122 Q196 125.5 209 118'},1:{lid:.12,tilt:-1,blush:.25,m:'M180 121 Q196 128 211 116'},2:{lid:0,tilt:2,blush:.5,m:'M179 120 Q196 132 212 115'},3:{lid:0,tilt:5,blush:.8,m:'M178 119 Q196 136 213 113'},fresh:{lid:0,tilt:0,blush:.2,m:'M180 121 Q196 128 211 116'}};
+var RIGHT=['Electron caught!','Spot on. One more electron for me.','Lovely. That’s exactly what you’d see.','Yes! I can feel myself being reduced.','Nailed it.'];
+var LATE=['Got there. That’s the one to remember.','Yes, that’s it. Worth a second look at the notes.','There it is. Second look did it.'];
+var WRONG=['Hmm, not quite. Have another look.','Not that one. It catches lots of people out.','Close. Take it one step at a time.','No worries. Rule that one out and try again.'];
+var HINT=(window.VANESSA_HINTS&&window.VANESSA_HINTS.length)?window.VANESSA_HINTS:['Hint: read the question again and underline the key word.','Hint: look back at the slide for this round in your notes.','Hint: rule out the answers you know are wrong first.'];
+var FIN={0:['That was a tough set, and that’s fine. Even vanadium needs zinc and a bit of time. Have another go and feed me some more electrons.'],
+ 1:['Good progress. Revisit the rounds in the table and try again. I’m still hungry for electrons!'],
+ 2:['Really solid work. Just a few slips to tidy up next time.'],
+ 3:['Brilliant work! I’m stuffed with electrons. You really know your stuff.']};
+var $=function(i){return document.getElementById(i);};
+var root=$('vn'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var band=0,pct=null,started=false,wrongRun=0,hintI=0,bubT=0,rightN=0,locked=false;
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function bandOf(p){var b=0;B.forEach(function(x,i){if(p>=x.min)b=i;});return b;}
+function paint(){var x=B[band],s=document.documentElement.style;[root,$('vn-mini')].forEach(function(el){el.style.setProperty('--vc',x.c);el.style.setProperty('--vd',x.d);el.style.setProperty('--vl',x.l);});
+ $('vn-ox').innerHTML=x.ion+' · '+x.ox;$('vn-ox').title='Vanadium '+x.ox+', '+x.col;face(started?band:'fresh');}
+function face(k){var L=LOOK[k];$('vn-lid').style.transform='scaleY('+L.lid+')';$('vn-head').style.transform='rotate('+L.tilt+'deg)';$('vn-blush').setAttribute('opacity',L.blush);$('vn-mouth').setAttribute('d',L.m);$('vn-mouth').style.d='path("'+L.m+'")';}
+function say(h,ms,sticky,hint){var b=$('vn-bub');b.innerHTML=h+(hint?'<div class="vn-hrow"><button type="button" id="vn-gotit">Got it ✓</button></div>':'');b.classList.toggle('hint',!!hint);b.classList.add('on');clearTimeout(bubT);if(hint){$('vn-gotit').onclick=function(){b.classList.remove('on','hint');};}if(!sticky)bubT=setTimeout(function(){b.classList.remove('on');},ms||4200);}
+function anim(el,frames,opt){if(reduceMotion||!el.animate)return {finished:Promise.resolve()};var x=el.animate(frames,opt);return {finished:x.finished.then(null,function(){})};}
+/* idle life: blinking and looking around */
+function blink(){var lid=$('vn-lid'),cur=lid.style.transform||'scaleY(0)';anim(lid,[{transform:cur},{transform:'scaleY(1)'},{transform:cur}],{duration:180,easing:'ease-in-out'});setTimeout(blink,2200+Math.random()*4200);}
+function look(){if(!locked){var a=(band===0&&started)?Math.PI*(.15+Math.random()*.7):Math.random()*Math.PI*2,r=Math.random()*3.6;$('vn-pupil').style.transform='translate('+(Math.cos(a)*r).toFixed(1)+'px,'+(Math.sin(a)*r).toFixed(1)+'px)';}setTimeout(look,1300+Math.random()*2200);}
+function lookAt(x,y){$('vn-pupil').style.transform='translate('+x+'px,'+y+'px)';}
+function hop(n,h){anim($('vn-all'),[{transform:'translateY(0)'},{transform:'translateY(-'+(h||9)+'px)',offset:.4},{transform:'translateY(0)',offset:.75},{transform:'translateY(-2px)',offset:.88},{transform:'translateY(0)'}],{duration:520,iterations:n||1,easing:'ease-out'});}
+function ring(){var fx=$('vn-fx'),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx','130');c.setAttribute('cy','110');c.setAttribute('r','30');c.setAttribute('fill','none');c.setAttribute('stroke',B[band].c);c.setAttribute('stroke-width','5');c.style.transformOrigin='130px 110px';c.style.transformBox='view-box';fx.appendChild(c);
+ var a=anim(c,[{transform:'scale(.6)',opacity:.9},{transform:'scale(2.6)',opacity:0}],{duration:900,easing:'ease-out'});if(reduceMotion)c.remove();else a.finished.then(function(){c.remove();});}
+function catchE(){locked=true;lookAt(3.5,-1);var e=$('vn-e'),t=$('vn-tng');e.setAttribute('opacity','1');
+ if(reduceMotion){setTimeout(function(){e.setAttribute('opacity','0');locked=false;},500);return;}
+ anim(e,[{transform:'translate(10px,-70px) scale(.6)',opacity:0},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1.2)',fill:'forwards'}).finished.then(function(){
+  anim(t,[{transform:'scaleX(0)'},{transform:'scaleX(1)',offset:.35},{transform:'scaleX(1)',offset:.5},{transform:'scaleX(0)'}],{duration:520,easing:'ease-in-out'});
+  anim(e,[{transform:'translate(0,0) scale(1)'},{transform:'translate(0,0) scale(1)',offset:.5},{transform:'translate(-25px,16px) scale(.2)',opacity:0}],{duration:520,easing:'ease-in',fill:'forwards'}).finished.then(function(){e.setAttribute('opacity','0');try{e.getAnimations().forEach(function(x){x.cancel();});}catch(_){}locked=false;hop(1,7);});});}
+function loseE(){var e=$('vn-e2'),mo=$('vn-mo');if(reduceMotion)return;e.setAttribute('opacity','1');mo.setAttribute('opacity','1');
+ setTimeout(function(){mo.setAttribute('opacity','0');},550);
+ anim(e,[{transform:'translate(0,0) scale(.15)',opacity:1},{transform:'translate(10px,-3px) scale(.9)',opacity:1,offset:.28},{transform:'translate(26px,-34px) scale(.85)',opacity:.9,offset:.65},{transform:'translate(34px,-70px) scale(.7)',opacity:0}],{duration:1500,easing:'ease-out',fill:'forwards'}).finished.then(function(){e.setAttribute('opacity','0');try{e.getAnimations().forEach(function(x){x.cancel();});}catch(_){}});}
+function ponder(){locked=true;lookAt(-2,-3.5);var h=$('vn-head'),base=h.style.transform||'rotate(0deg)';
+ anim(h,[{transform:base},{transform:'rotate(-13deg)',offset:.3},{transform:'rotate(-9deg)',offset:.65},{transform:base}],{duration:1500,easing:'ease-in-out'}).finished.then(function(){locked=false;});
+ var lid=$('vn-lid'),cur=lid.style.transform||'scaleY(0)';anim(lid,[{transform:cur},{transform:'scaleY(1)',offset:.35},{transform:'scaleY(1)',offset:.55},{transform:cur}],{duration:700,delay:250});}
+function confetti(){if(reduceMotion)return;var box=document.createElement('div');box.className='vn-conf';document.body.appendChild(box);
+ for(var i=0;i<90;i++){var c=document.createElement('i'),x=Math.random()*100,dx=(Math.random()-.5)*30;c.style.left=x+'vw';c.style.background=B[i%4].c;box.appendChild(c);
+  c.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate('+dx+'vw,'+(105+Math.random()*10)+'vh) rotate('+(360+Math.random()*720)+'deg)'}],{duration:2200+Math.random()*1800,delay:Math.random()*700,easing:'cubic-bezier(.25,.6,.45,1)',fill:'forwards'});}
+ setTimeout(function(){box.remove();},5000);}
+function colourParade(n){/* FULLMARKS5: runs through the whole reduction series n times (default once) */if(reduceMotion)return;n=n||1;var i=0;(function step(){var k=band;band=i%4;paint();band=k;ring();i++;if(i<4*n)setTimeout(step,450);else paint();})();}
+/* ---------- public ----------
+   One right answer = one electron gained = down one oxidation state (+5 → +2).
+   One wrong answer = one electron lost = up one oxidation state. */
+function st(){return B[band].ion+' ('+B[band].ox+')';}
+function score(got,possible,quiet){pct=possible?got/possible*100:null;if(quiet){clearTimeout(bubT);$('vn-bub').classList.remove('on','hint');}}
+function right(first){if(first===false){say(pick(LATE));hop(1,5);return;}started=true;wrongRun=0;rightN++;var from=st();catchE();
+ setTimeout(function(){if(band<3){band++;paint();ring();say('Electron eaten! Reduced from '+from+' to '+st()+'.',4500);}
+  else{face(band);say(pick(['Already V<sup>2+</sup>, as reduced as I get. Keep it up!','Yum. Still purple V<sup>2+</sup>. Stay there!']));}},reduceMotion?0:950);}
+function wrong(){started=true;wrongRun++;var from=st();ponder();if(band>0)loseE();
+ setTimeout(function(){if(band>0){band--;paint();}else face(band);
+  if(wrongRun>=2){say((from!==st()?'Oxidised to '+st()+'. ':'')+HINT[hintI%HINT.length],0,true,true);hintI++;}
+  else if(from!==st())say('Oops, I’ve lost an electron. Oxidised from '+from+' to '+st()+'. Win it back!');
+  else say('Not that one. I’m already at +5, so have another look.');},reduceMotion?0:450);}
+function finish(got,total,againFn){var p=total?got/total*100:0,pb=bandOf(p);pct=p;started=true;
+ var h=pick(FIN[pb])+(againFn?'<br><button type="button" id="vn-again">'+(pb===3?'Play again':'Have another go')+'</button>':'');
+ setTimeout(function(){say(h,0,true);var b=$('vn-again');if(b)b.onclick=function(){$('vn-bub').classList.remove('on');againFn();};},1100);
+ if(total&&got>=total){colourParade(5);setTimeout(function(){confetti();hop(3,14);},9200);}
+ else if(pb===3){colourParade();setTimeout(function(){confetti();hop(3,14);},1900);}
+ else if(pb===2){ring();hop(2,10);}
+ else if(pb===1){hop(1,7);}
+ else{var lid=$('vn-lid'),cur=lid.style.transform||'scaleY(0)';anim(lid,[{transform:cur},{transform:'scaleY(1)',offset:.4},{transform:'scaleY(1)',offset:.6},{transform:cur}],{duration:1100,delay:400});}}
+function setState(n){band=Math.max(0,Math.min(3,n));started=true;paint();}
+function reset(){band=0;pct=null;started=false;wrongRun=0;rightN=0;paint();say('Fresh start! I’m back to yellow VO<sub>2</sub><sup>+</sup> (+5). Feed me electrons to reduce me.');}
+$('vn-x').onclick=function(){root.classList.add('vn-hide');$('vn-mini').classList.remove('vn-hide');};
+$('vn-mini').onclick=function(){root.classList.remove('vn-hide');$('vn-mini').classList.add('vn-hide');hop(1,8);};
+paint();blink();look();
+setTimeout(function(){say('Hi, I’m Vanessa, the vanadium chameleon. Each right answer feeds me an electron and reduces me one oxidation state, from yellow +5 to purple +2. Wrong answers oxidise me back up.',7000);hop(1,8);},700);
+return {setState:setState,score:score,right:right,wrong:wrong,finish:finish,reset:reset,say:say};
+})();
+</script>
+<!-- ===== end Vanessa ===== -->
+<script>
+/* ===== scribble pad: strokes kept in CSS pixels, redrawn on resize; keeps clear of Vanessa ===== */
+(function(){
+var pad=document.getElementById('pad'),cv=document.getElementById('padCv'),ctx=cv.getContext('2d');
+var H=360,strokes=[],hist=[],cur=null,tool='pen',col='#1B1F3B',penSeen=false;
+function size(){var w=cv.clientWidth,d=window.devicePixelRatio||1;cv.style.height=H+'px';cv.width=Math.round(w*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);draw();}
+function line(s){if(!s.p.length)return;ctx.strokeStyle=s.c;ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(s.p[0][0],s.p[0][1]);
+ if(s.p.length===1)ctx.lineTo(s.p[0][0]+.1,s.p[0][1]);for(var i=1;i<s.p.length;i++)ctx.lineTo(s.p[i][0],s.p[i][1]);ctx.stroke();}
+function draw(){ctx.clearRect(0,0,cv.width,cv.height);strokes.forEach(line);if(cur&&!cur.erase)line(cur);}
+function pt(e){var r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function eraseAt(p){var keep=[],gone=[];strokes.forEach(function(s){(s.p.some(function(q){return Math.hypot(q[0]-p[0],q[1]-p[1])<16;})?gone:keep).push(s);});
+ if(gone.length){strokes=keep;hist.push({t:'erase',s:gone});draw();}}
+cv.addEventListener('pointerdown',function(e){
+ if(e.pointerType==='pen')penSeen=true; /* canvas stays touch-action:none so the stylus always draws (pan-y made Edge scroll the page with the pen) */
+ if(penSeen&&e.pointerType==='touch')return; /* palm rejection once a stylus is in use */
+ e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+ var p=pt(e);if(tool==='eraser'||e.buttons===32){cur={erase:true};eraseAt(p);return;}
+ cur={p:[p],c:col};draw();});
+cv.addEventListener('pointermove',function(e){if(!cur)return;var p=pt(e);if(cur.erase){eraseAt(p);return;}cur.p.push(p);draw();});
+function end(){if(!cur)return;if(!cur.erase){strokes.push(cur);hist.push({t:'add',s:cur});}cur=null;draw();}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function setTool(t){tool=t;[].forEach.call(pad.querySelectorAll('[data-pt]'),function(b){b.classList.toggle('on',b.dataset.pt===t);});}
+[].forEach.call(pad.querySelectorAll('[data-pt]'),function(b){b.onclick=function(){setTool(b.dataset.pt);};});
+[].forEach.call(pad.querySelectorAll('[data-pc]'),function(b){b.onclick=function(){col=b.dataset.pc;setTool('pen');
+ [].forEach.call(pad.querySelectorAll('[data-pc]'),function(x){x.classList.toggle('on',x===b);});};});
+document.getElementById('padUndo').onclick=function(){var h=hist.pop();if(!h)return;if(h.t==='add')strokes=strokes.filter(function(s){return s!==h.s;});else if(h.t==='erase')strokes=strokes.concat(h.s);else strokes=h.s;draw();};
+document.getElementById('padClear').onclick=function(){if(!strokes.length)return;hist.push({t:'clear',s:strokes});strokes=[];draw();};
+document.getElementById('padTall').onclick=function(){H=Math.min(H+240,1440);size();};
+document.getElementById('padSave').onclick=function(){var o=document.createElement('canvas'),d=window.devicePixelRatio||1;o.width=cv.width;o.height=cv.height;var c=o.getContext('2d');
+ c.fillStyle='#FFFFFF';c.fillRect(0,0,o.width,o.height);c.drawImage(cv,0,0);var a=document.createElement('a');a.download='Scribble_pad.png';a.href=o.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();};
+/* keep the pad's right edge clear of Vanessa (full card or the small badge) */
+function clear(){pad.style.marginRight='0px';var vn=document.getElementById('vn'),mini=document.getElementById('vn-mini'),el=null;
+ if(vn&&!vn.classList.contains('vn-hide'))el=vn.querySelector('.vn-card')||vn;else if(mini&&!mini.classList.contains('vn-hide'))el=mini;
+ if(el){var v=el.getBoundingClientRect(),p=pad.getBoundingClientRect();var need=p.right-(v.left-12);if(need>0)pad.style.marginRight=Math.min(need,p.width*0.45)+'px';}
+ size();}
+window.addEventListener('resize',clear);
+['vn-x','vn-mini'].forEach(function(id){var b=document.getElementById(id);if(b)b.addEventListener('click',function(){setTimeout(clear,60);});});
+setTimeout(clear,50);
+})();
+</script>
+</body></html>

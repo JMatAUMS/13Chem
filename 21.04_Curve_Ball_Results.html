@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curve Ball</title>
+<style>:root{--bg:#F3F5FB;--surface:#FFFFFF;--ink:#1B1F3B;--muted:#5B6180;--line:#D9DEEC;--pos:#2E86AB;--neg:#D1495B;--gold:#E0A526;--ok:#2F7D6D;--bad:#B8344A;--chip:#E7EBF6;
+ --display:Cambria,Caladea,Georgia,serif;--body:Calibri,Carlito,Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12152B;--surface:#1B2040;--ink:#EEF1FA;--muted:#A3AACB;--line:#2E3560;--pos:#5BB3D6;--neg:#F0707F;--gold:#F4B942;--ok:#5CC2AC;--bad:#F0707F;--chip:#262C54;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12152B;--surface:#1B2040;--ink:#EEF1FA;--muted:#A3AACB;--line:#2E3560;--pos:#5BB3D6;--neg:#F0707F;--gold:#F4B942;--ok:#5CC2AC;--bad:#F0707F;--chip:#262C54;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;padding:20px 16px 40px}
+.wrap{max-width:1020px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+h1{font-family:var(--display);font-size:clamp(26px,4vw,34px);margin:0;line-height:1.15}
+.sub{color:var(--muted);margin:2px 0 0;font-size:15px}
+.score{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:18px}
+.tbtn{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:none;border-radius:999px;padding:4px 12px;cursor:pointer;margin-left:10px}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dot{width:34px;height:7px;border-radius:4px;background:var(--line)}
+.dot.now{background:var(--gold)}.dot.good{background:var(--ok)}.dot.half{background:var(--gold)}.dot.bad{background:var(--bad)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px}
+@media (max-width:780px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+.fig{background:#FFFFFF;color:#1B1F3B;border-radius:10px;padding:10px;margin-top:10px}
+.fig svg{display:block;width:100%;height:auto}
+.card{background:#FFFFFF;color:#1B1F3B;border:2px solid #D9DEEC;border-radius:10px;padding:12px 14px;font-size:19px;margin-top:10px;overflow-x:auto}
+.card b{color:#2B2D6E}
+.card table{border-collapse:collapse;font-size:16px;width:100%}.card td,.card th{border-bottom:1px solid #D9DEEC;padding:4px 8px;text-align:left}
+.step{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.07em;margin:0 0 6px;font-weight:700}
+.q{margin:0 0 6px;font-weight:700;font-size:19px}
+.opts{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:10px 14px;text-align:left;min-height:46px}
+.opt:hover:not([disabled]){border-color:var(--pos)}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--surface))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--surface))}
+.numrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.numrow input{font:inherit;font-size:22px;width:180px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
+.unit{font-size:19px;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.primary{background:var(--ink);color:var(--bg);border:none;border-radius:10px;padding:11px 20px;font-weight:700;min-height:46px}
+.ghost{background:none;border:2px solid var(--line);border-radius:10px;padding:9px 16px;font-weight:700}
+.fb{margin:8px 0;padding:10px 12px;border-radius:10px;font-size:16px}
+.fb.good{background:color-mix(in srgb,var(--ok) 14%,var(--surface));border:1px solid var(--ok)}
+.fb.bad{background:color-mix(in srgb,var(--bad) 11%,var(--surface));border:1px solid var(--bad)}
+.note{color:var(--muted);font-size:14px}
+.big{font-family:var(--display);font-size:52px;line-height:1}
+table.sum{border-collapse:collapse;width:100%;font-size:15px}
+table.sum td,table.sum th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+sub,sup{font-size:.72em}
+.std{display:inline-block;width:.46em;height:.46em;border:.075em solid currentColor;border-radius:50%;position:relative;vertical-align:.5em;margin:0 .06em 0 .04em;box-sizing:border-box}.std::after{content:'';position:absolute;left:-.16em;right:-.16em;top:50%;border-top:.075em solid currentColor;transform:translateY(-50%)}
+/* ===== scribble pad ===== */
+.pad{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px}
+.pad-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:10px}
+.pad-head h2{font-family:var(--display);font-size:20px;margin:0 8px 0 0}
+.pad-head .sp{flex:1}
+.pad-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pad-tools button{font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.pad-tools button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.pad-tools .sw{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.pad-tools .sw.on{box-shadow:0 0 0 3px var(--gold)}
+.pad-box{position:relative;background:#FFFFFF;border:2px dashed #9AA3BC;border-radius:12px;overflow:hidden;
+ background-image:linear-gradient(#E7EBF6 1px,transparent 1px);background-size:100% 36px}
+.pad-box canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.pad-note{font-size:13px;color:var(--muted);margin:6px 2px 0}
+@media print{.pad{display:none}}
+</style></head><body><div class="wrap">
+<header><div><h1>Curve Ball</h1><p class="sub"><b>Results version</b> · pH curves, titrations and indicators · AQA 3.1.12 · 6 rounds, 12 marks</p></div>
+<div><span class="score" id="score">0 / 0</span><button class="tbtn" id="theme" title="Light / dark">◐ Theme</button></div></header>
+<div class="dots" id="dots"></div>
+<div id="app"></div>
+<section class="pad" id="pad" aria-label="Scribble pad">
+ <div class="pad-head"><h2>Scribble pad</h2><span class="note" style="margin:0">Working out only: not marked, not saved.</span><span class="sp"></span>
+  <div class="pad-tools">
+   <button type="button" data-pt="pen" class="on" title="Pen">✎ Pen</button>
+   <button type="button" class="sw on" data-pc="#1B1F3B" style="background:#1B1F3B" title="Black"></button>
+   <button type="button" class="sw" data-pc="#2E86AB" style="background:#2E86AB" title="Blue"></button>
+   <button type="button" class="sw" data-pc="#D1495B" style="background:#D1495B" title="Red"></button>
+   <button type="button" class="sw" data-pc="#2E9D4F" style="background:#2E9D4F" title="Green"></button>
+   <button type="button" data-pt="eraser" title="Eraser: rub over a line to remove it">Eraser</button>
+   <button type="button" id="padUndo" title="Undo">↶ Undo</button>
+   <button type="button" id="padClear" title="Clear the pad">Clear</button>
+   <button type="button" id="padTall" title="Make the pad taller">⇕ Taller</button>
+   <button type="button" id="padSave" title="Save the pad as a picture to paste into OneNote">Save picture</button>
+  </div></div>
+ <div class="pad-box"><canvas id="padCv" height="360"></canvas></div>
+ <p class="pad-note">Write with your stylus. Once the stylus has been used, fingers scroll the page instead of drawing.</p>
+</section>
+
+<p class="note">Results version: your results are only sent if you press Send and then Submit in the Microsoft Form, which records your school name for Mr Miller. This page only keeps a count of your attempts on this device.</p>
+</div>
+<script>
+var DATA={"rounds": [{"title": "Equivalence", "revisit": "Slide 6", "intro": "<p>Exact reaction.<\/p>", "steps": [{"type": "mcq", "q": "25 cm<sup>3<\/sup> of 0.10 HCl needs how much 0.10 NaOH?", "opts": ["25 cm<sup>3<\/sup>", "50 cm<sup>3<\/sup>", "12.5 cm<sup>3<\/sup>", "10 cm<sup>3<\/sup>"], "ans": 0, "why": "1 : 1."}, {"type": "mcq", "q": "Equivalence pH for strong acid + strong base?", "opts": ["7", "9", "5", "1"], "ans": 0, "why": "Neutral salt."}]}, {"title": "Curve shapes", "revisit": "Slide 7", "intro": "<p>Start and finish.<\/p>", "steps": [{"type": "mcq", "q": "Curve starts near pH 3: the acid is…", "opts": ["weak", "strong", "diprotic", "concentrated"], "ans": 0, "why": "Weak acid, higher start pH."}, {"type": "mcq", "q": "Curve levels off near pH 9: the base is…", "opts": ["weak", "strong", "an acid", "water"], "ans": 0, "why": "Weak base, lower finish."}]}, {"title": "Weak acid + strong base", "revisit": "Slide 7", "intro": "<p>Above 7.<\/p>", "steps": [{"type": "mcq", "q": "Equivalence pH for CH<sub>3<\/sub>COOH + NaOH?", "opts": ["above 7", "below 7", "exactly 7", "about 1"], "ans": 0, "why": "CH<sub>3<\/sub>COO<sup>−<\/sup> is basic."}, {"type": "mcq", "q": "Weak acid + weak base curve has…", "opts": ["no sharp vertical section", "a long vertical section", "pH 1 at the start", "two equivalence points"], "ans": 0, "why": "Gentle change."}]}, {"title": "Indicators", "revisit": "Slide 8", "intro": "<p>On the vertical.<\/p>", "steps": [{"type": "mcq", "q": "Indicator for weak acid + strong base?", "opts": ["phenolphthalein", "methyl orange", "either", "none"], "ans": 0, "why": "Range 8.3–10."}, {"type": "mcq", "q": "Indicator for strong acid + weak base?", "opts": ["methyl orange", "phenolphthalein", "either", "none"], "ans": 0, "why": "Range 3.1–4.4."}]}, {"title": "Choosing", "revisit": "Slide 8", "intro": "<p>Range test.<\/p>", "steps": [{"type": "mcq", "q": "Suitable indicators for strong acid + strong base?", "opts": ["either", "phenolphthalein only", "methyl orange only", "none"], "ans": 0, "why": "Vertical ~3–11."}, {"type": "mcq", "q": "Why no indicator for weak + weak?", "opts": ["no vertical section", "pH is 7", "too fast", "indicators are acids"], "ans": 0, "why": "No sharp change."}]}, {"title": "Half-equivalence", "revisit": "Slide 9", "intro": "<p>pH = pKa.<\/p>", "steps": [{"type": "mcq", "q": "At half-equivalence…", "opts": ["[HA] = [A<sup>−<\/sup>]", "[H<sup>+<\/sup>] = [OH<sup>−<\/sup>]", "pH = 7", "all HA has reacted"], "ans": 0, "why": "Half converted."}, {"type": "mcq", "q": "pH at half-equivalence is 4.76. Ka?", "opts": ["1.74 × 10<sup>−5<\/sup>", "4.76", "5.76 × 10<sup>−4<\/sup>", "10<sup>4.76<\/sup>"], "ans": 0, "why": "10<sup>−4.76<\/sup>."}]}]};
+
+var R=DATA.rounds,ri=0,si=0,res=R.map(function(r){return r.steps.map(function(){return null;});});
+var app=document.getElementById('app'),dots=document.getElementById('dots'),scoreEl=document.getElementById('score');
+function total(){var a=0,b=0;res.forEach(function(r){r.forEach(function(x){if(x!==null){b++;if(x)a++;}});});return [a,b];}
+function paintDots(){dots.innerHTML='';R.forEach(function(r,i){var d=document.createElement('div');d.className='dot';
+  var got=res[i].filter(function(x){return x===true;}).length,done=res[i].every(function(x){return x!==null;});
+  if(i===ri&&!done)d.className+=' now';else if(done)d.className+=got===r.steps.length?' good':got>0?' half':' bad';dots.appendChild(d);});
+  var s=total();scoreEl.textContent=s[0]+' / '+s[1];}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function parseNum(s){s=String(s).replace(/−/g,'-').replace(/,/g,'').replace(/\s/g,'');if(!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s))return NaN;return parseFloat(s);}
+function render(){paintDots();var r=R[ri],st=r.steps[si];
+  var left='<div class="panel"><p class="step">Round '+(ri+1)+' of '+R.length+' · '+r.title+'</p>'+(r.intro||'')+'</div>';
+  var right='<div class="panel"><p class="step">Step '+(si+1)+' of '+r.steps.length+' · 1 mark</p><p class="q">'+st.q+'</p><div id="ans"></div><div id="fb"></div><div class="row" id="nav"></div></div>';
+  app.innerHTML='<div class="main">'+left+right+'</div>';
+  var ans=document.getElementById('ans');
+  if(st.type==='mcq'){var o=shuffle(st.opts.map(function(x,i){return [x,i];}));
+    ans.innerHTML='<div class="opts">'+o.map(function(x){return '<button class="opt" data-i="'+x[1]+'">'+x[0]+'</button>';}).join('')+'</div>';
+    [].forEach.call(ans.querySelectorAll('.opt'),function(b){b.onclick=function(){
+      var ok=+b.dataset.i===st.ans;[].forEach.call(ans.querySelectorAll('.opt'),function(x){x.disabled=true;if(+x.dataset.i===st.ans)x.classList.add('right');});
+      if(!ok)b.classList.add('wrong');done(ok,'');};});}
+  else{ans.innerHTML='<div class="numrow"><input id="inp" inputmode="decimal" autocomplete="off" aria-label="Your answer"><span class="unit">'+(st.unit||'')+'</span><button class="primary" id="chk">Check</button></div><p class="note">Use − for negative values. '+(st.hint||'')+'</p>';
+    var inp=document.getElementById('inp');inp.focus();
+    function chk(){var v=parseNum(inp.value);if(isNaN(v)){document.getElementById('fb').innerHTML='<div class="fb bad">Type a number, e.g. −56.0</div>';return;}
+      var ok=Math.abs(v-st.ans)<=st.tol,msg='';
+      if(!ok&&st.sign&&Math.abs(Math.abs(v)-Math.abs(st.ans))<=st.tol)msg='Right size, wrong sign. ';
+      inp.disabled=true;document.getElementById('chk').disabled=true;done(ok,msg+'Answer: <b>'+st.show+'</b>. ');}
+    document.getElementById('chk').onclick=chk;inp.onkeydown=function(e){if(e.key==='Enter')chk();};}
+  function done(ok,pre){res[ri][si]=ok;paintDots();var vt=total();Vanessa.score(vt[0],vt[1]);if(ok)Vanessa.right(true);else Vanessa.wrong();
+    document.getElementById('fb').innerHTML='<div class="fb '+(ok?'good':'bad')+'"><b>'+(ok?'Correct. ':'Not this time. ')+'</b>'+pre+st.why+'</div>';
+    var nav=document.getElementById('nav'),b=document.createElement('button');b.className='primary';
+    var last=si===r.steps.length-1&&ri===R.length-1;b.textContent=last?'See my summary':(si<r.steps.length-1?'Next step':'Next round');
+    b.onclick=function(){if(si<r.steps.length-1)si++;else{ri++;si=0;}if(ri>=R.length)summary();else render();};nav.appendChild(b);b.focus();}
+}
+/* ===== Results sending (Microsoft Form, school sign-in; no pupil data stored here) ===== */
+var RESULTS={act:'21.04 Curve Ball',form:'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=5m8jzfatG0i-zfN_1xhlWAHZpTqe8MJKndlJr0KQrlxUNUhNVTdRVUk3Q1dJMUxUV1VCUEQ1MEJRVC4u',f:{"act": "r725ba2cf7e4e4372b40312d1227016e6", "score": "r81453d0887eb4eaea5cddc8ff98fa5cb", "outof": "ra2ea202096134210bacfe266e7559e40", "attempt": "r07c03d7334c94849b1dfbab5d8b43667", "mins": "r63d63209487b4f1497d0bef0d331cab9", "answers": "rd3399eefcb6b43658e34688bae81681d", "check": "re31811e9ff174aa0a9a5e6f8193ee9b6"},salt:'AUMSchem'};
+var runStart=Date.now();
+function rsAttempt(bump){var k='chem-attempts-'+RESULTS.act,n=0;try{n=parseInt(localStorage.getItem(k)||'0',10)||0;if(bump){n++;localStorage.setItem(k,String(n));}}catch(e){if(bump)n=(window._rsN=(window._rsN||0)+1);}return n||1;}
+function rsCheck(s){s=(s+new Array(401).join('~')).slice(0,400);var t=0;for(var i=0;i<s.length;i++)t+=s.charCodeAt(i)*(i+1);return t%9973;}
+function rsPayload(){var parts=[],got=0,n=0;R.forEach(function(r,i){r.steps.forEach(function(x,j){var ok=res[i][j]===true;parts.push('R'+(i+1)+'Q'+(j+1)+'='+(ok?1:0));n++;if(ok)got++;});});
+  var a=parts.join(';'),att=window._rsAttempt||1,mins=Math.max(1,Math.round((Date.now()-runStart)/60000));
+  var chk=rsCheck(RESULTS.act+'|'+got+'|'+n+'|'+att+'|'+a+'|'+RESULTS.salt);
+  var q=[['act',RESULTS.act],['score',got],['outof',n],['attempt',att],['mins',mins],['answers',a],['check',chk]]
+    .map(function(p){return RESULTS.f[p[0]]+'='+encodeURIComponent(String(p[1]));}).join('&');
+  return RESULTS.form+'&'+q;}
+function rsSend(){var url=rsPayload(),w=null;try{w=window.open(url,'_blank','noopener');}catch(e){}
+  var m=document.getElementById('rsMsg');
+  m.innerHTML='<b>The results form has opened in a new tab.</b> Check you are signed in with your school account, then press <b>Submit</b> there.'+
+    '<br>No tab? <a href="'+url+'" target="_blank" rel="noopener">Open the results form</a>.';}
+
+function summary(){ri=R.length;paintDots();var s=total();window._rsAttempt=rsAttempt(true);
+  var rows=R.map(function(r,i){var g=res[i].filter(function(x){return x;}).length;return '<tr><td>'+(i+1)+'</td><td>'+r.title+'</td><td>'+g+' / '+r.steps.length+'</td><td>'+(g<r.steps.length?r.revisit:'')+'</td></tr>';}).join('');
+  app.innerHTML='<div class="panel"><p class="step">Summary</p><div class="big">'+s[0]+' / '+s[1]+'</div><p>Write this score on your OneNote slide. For any round you dropped marks on, go back to the slide named.</p>'+
+  '<table class="sum"><tr><th>#</th><th>Round</th><th>Score</th><th>Revisit</th></tr>'+rows+'</table><div class="row" style="margin-top:14px"><button class="primary" id="rsSend" style="margin-right:10px">Send my results to Mr Miller</button><button class="ghost" id="again">Try again</button></div><p class="note" id="rsMsg" style="margin-top:10px">Press <b>Send</b> so Mr Miller can see which slides to revisit. It opens a Microsoft Form with your results filled in; just press Submit.</p></div>';
+  document.getElementById('rsSend').onclick=rsSend;document.getElementById('again').onclick=function(){runStart=Date.now();ri=0;si=0;res=R.map(function(r){return r.steps.map(function(){return null;});});Vanessa.reset();render();};Vanessa.finish(s[0],s[1],function(){document.getElementById('again').click();});}
+document.getElementById('theme').onclick=function(){var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';};
+render();
+
+</script><script>window.VANESSA_HINTS=["Hint: look at where the curve starts and finishes.", "Hint: the range must fit inside the vertical section.", "Hint: at half-equivalence pH = pKa."];</script>
+<!-- ===== Vanessa the Vanadium Chameleon (drop-in component, v1) ===== -->
+<style>
+.vn{position:fixed;right:14px;bottom:14px;z-index:50;width:220px;font-family:Calibri,Carlito,Arial,sans-serif;color:#1B1F3B;pointer-events:none}
+.vn *{box-sizing:border-box}
+.vn-card{pointer-events:auto;position:relative;background:#FFFFFF;border:2px solid #D9DEEC;border-radius:16px;padding:6px 8px 8px;box-shadow:0 6px 18px rgba(20,24,50,.18)}
+.vn-card svg{display:block;width:100%;height:auto;overflow:visible}
+.vn-tag{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;margin-top:2px}
+.vn-tag b{font-family:Cambria,Caladea,Georgia,serif;font-size:16px}
+.vn-ox{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--vl);color:#1B1F3B;transition:background .8s}
+.vn-ox sub,.vn-ox sup{font-size:.72em}
+.vn-x{pointer-events:auto;position:absolute;top:4px;right:6px;width:24px;height:24px;border:none;border-radius:50%;background:#EEF1F8;color:#1B1F3B;font:700 15px/24px Calibri,Arial,sans-serif;cursor:pointer;padding:0}
+.vn-bub{pointer-events:auto;position:relative;background:#FFFFFF;color:#1B1F3B;border:2px solid var(--vc);border-radius:14px;padding:8px 11px;margin-bottom:10px;font-size:15px;line-height:1.35;box-shadow:0 4px 12px rgba(20,24,50,.15);opacity:0;transform:translateY(6px) scale(.96);transition:opacity .25s,transform .25s,border-color .8s}
+.vn-bub.on{opacity:1;transform:none}
+.vn-bub::after{content:"";position:absolute;bottom:-9px;right:46px;width:14px;height:14px;background:#FFFFFF;border-right:2px solid var(--vc);border-bottom:2px solid var(--vc);transform:rotate(45deg);transition:border-color .8s}
+.vn-bub sub,.vn-bub sup{font-size:.72em}
+.vn-bub.hint{border-width:3px}
+.vn-bub .vn-hrow{display:flex;justify-content:flex-end}
+.vn-bub button{font:inherit;font-weight:700;margin-top:6px;border:none;border-radius:8px;padding:5px 10px;background:var(--vc);color:#FFFFFF;cursor:pointer}
+.vn-mini{position:fixed;right:14px;bottom:14px;z-index:50;width:58px;height:58px;border-radius:50%;border:3px solid #FFFFFF;background:var(--vc);box-shadow:0 4px 12px rgba(20,24,50,.25);cursor:pointer;padding:0;transition:background .8s}
+.vn-mini svg{width:100%;height:100%}
+.vn-hide{display:none!important}
+.vn .vfill{fill:var(--vc);transition:fill .9s}
+.vn .vdark{stroke:var(--vd);transition:stroke .9s}
+.vn .vdfill{fill:var(--vd);transition:fill .9s}
+.vn .vlight{stroke:var(--vl);transition:stroke .9s}
+.vn .vstroke{stroke:var(--vc);transition:stroke .9s}
+#vn-bodyg{transform-box:fill-box;transform-origin:50% 100%;animation:vn-breathe 3.2s ease-in-out infinite}
+#vn-tail{transform-origin:72px 120px;animation:vn-tail 4s ease-in-out infinite}
+#vn-head{transform-origin:150px 112px;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+#vn-headbob{transform-origin:150px 112px;animation:vn-bob 5s ease-in-out infinite}
+#vn-pupil{transition:transform .35s ease-out}
+#vn-lid{transform-box:fill-box;transform-origin:50% 0;transition:transform .35s}
+#vn-tng{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0)}
+#vn-mouth{transition:d .5s}
+#vn-blush{transition:opacity .6s}
+@keyframes vn-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.05)}}
+@keyframes vn-tail{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+@keyframes vn-bob{0%,100%{transform:rotate(0)}30%{transform:rotate(2.5deg)}70%{transform:rotate(-1.5deg)}}
+@media (max-width:780px){.vn{width:160px}.vn-bub{font-size:14px}body{padding-bottom:230px!important}}
+@media (prefers-reduced-motion:reduce){#vn-bodyg,#vn-tail,#vn-headbob{animation:none}}
+.vn-conf{position:fixed;inset:0;pointer-events:none;z-index:49;overflow:hidden}
+.vn-conf i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px}
+</style>
+
+<div class="vn" id="vn" aria-live="polite">
+ <div class="vn-bub" id="vn-bub"></div>
+ <div class="vn-card">
+  <button class="vn-x" id="vn-x" title="Shrink Vanessa" aria-label="Shrink Vanessa">–</button>
+  <svg viewBox="0 0 240 172" role="img" aria-label="Vanessa the vanadium chameleon">
+   <defs><clipPath id="vn-eyeclip"><circle cx="182" cy="99" r="10.5"/></clipPath></defs>
+   <g id="vn-fx"></g>
+   <path d="M8 156 Q120 146 232 154" stroke="#8B5E34" stroke-width="10" stroke-linecap="round" fill="none"/>
+   <path d="M196 152 q10 -16 26 -12 q-8 14 -26 12z" fill="#6BA34A"/>
+   <g id="vn-all">
+    <g id="vn-tail"><path class="vstroke" d="M72 122 C44 126 30 150 46 162 C60 171 76 154 63 147 C56 143 52 152 57 155" stroke-width="12" stroke-linecap="round" fill="none"/></g>
+    <path class="vdark" d="M90 136 L82 152" stroke-width="8" stroke-linecap="round"/>
+    <path class="vdark" d="M138 137 L146 152" stroke-width="8" stroke-linecap="round"/>
+    <g id="vn-bodyg">
+     <ellipse class="vfill" cx="112" cy="116" rx="46" ry="28"/>
+     <path class="vlight" d="M74 124 Q112 148 152 126" stroke-width="6" stroke-linecap="round" fill="none"/>
+     <g class="vdfill" opacity=".45"><circle cx="98" cy="106" r="4.5"/><circle cx="117" cy="100" r="3.5"/><circle cx="131" cy="112" r="4.5"/><circle cx="92" cy="121" r="3"/><circle cx="112" cy="118" r="3"/></g>
+     <path class="vdfill" d="M69.4 108.5 L65.6 100.4 L74.6 101.7ZM74.6 101.7 L73.1 90.8 L83.0 95.9ZM83.0 95.9 L84.8 84.8 L93.9 91.8ZM93.9 91.8 L98.4 81.1 L106.3 89.7ZM106.3 89.7 L112.8 80.0 L119.2 89.8ZM119.2 89.8 L127.2 81.4 L131.4 92.2ZM131.4 92.2 L139.8 87.2 L142.1 96.5Z" stroke-linejoin="round"/>
+    </g>
+    <g id="vn-head"><g id="vn-headbob">
+     <path class="vfill" d="M144 98 Q158 74 186 79 Q207 86 215 106 Q217 119 204 125 Q180 133 150 127 Q138 112 144 98Z"/>
+     <path class="vdark" d="M145.5 96 Q158 75 186 80" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+     <circle class="vfill vdark" cx="182" cy="99" r="14.5" stroke-width="2"/>
+     <circle cx="182" cy="99" r="10.5" fill="#FFFFFF"/>
+     <g id="vn-pupil"><circle cx="182" cy="99" r="5.2" fill="#1B1F3B"/><circle cx="184" cy="97" r="1.7" fill="#FFFFFF"/></g>
+     <g clip-path="url(#vn-eyeclip)"><rect id="vn-lid" class="vfill" x="170" y="88" width="24" height="23"/></g>
+     <ellipse id="vn-blush" cx="198" cy="116" rx="5.5" ry="3.2" fill="#F29BB2" opacity="0"/>
+     <path id="vn-mouth" d="M180 121 Q196 128 211 116" stroke="#1B1F3B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+     <ellipse id="vn-mo" cx="210.5" cy="116.8" rx="3.6" ry="2.8" fill="#1B1F3B" opacity="0"/>
+     <g id="vn-e2" opacity="0" style="transform-box:fill-box;transform-origin:50% 50%"><circle cx="213" cy="117" r="8" fill="#2E86AB"/><text x="213" y="121" font-size="10" text-anchor="middle" fill="#FFFFFF" font-weight="bold" font-family="Calibri,Arial,sans-serif">e⁻</text></g>
+     <g id="vn-tng"><path d="M211 116 L236 100" stroke="#E06C93" stroke-width="3.5" stroke-linecap="round"/><circle cx="236" cy="100" r="5" fill="#E06C93"/></g>
+    </g></g>
+   </g>
+   <g id="vn-e" opacity="0"><circle cx="236" cy="100" r="9" fill="#2E86AB"/><text x="236" y="104" font-size="11" text-anchor="middle" fill="#FFFFFF" font-weight="bold" font-family="Calibri,Arial,sans-serif">e⁻</text></g>
+  </svg>
+  <div class="vn-tag"><b>Vanessa</b><span class="vn-ox" id="vn-ox"></span></div>
+ </div>
+</div>
+<button class="vn-mini vn-hide" id="vn-mini" title="Show Vanessa" aria-label="Show Vanessa"><svg viewBox="0 0 60 60"><circle cx="34" cy="28" r="11" fill="#FFFFFF"/><circle cx="35" cy="28" r="5" fill="#1B1F3B"/><path d="M20 42 Q32 48 44 40" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>
+
+<script>
+/* Optional: set window.VANESSA_HINTS=[...] before this block for topic hints. Hints stay on screen until the pupil clicks Got it, answers again (her next reaction replaces it) or moves on (score(...,true) or reset). Vanessa API: Vanessa.score(got, possible) (kept for compatibility; colour now follows right/wrong) · .right(firstTime) · .wrong() · .finish(got, total) · .reset() · .say(html) */
+window.Vanessa=(function(){
+var B=[
+ {min:0, c:'#EDB91E',d:'#A87F0C',l:'#FBE7A1',ion:'VO<sub>2</sub><sup>+</sup>',ox:'+5',col:'yellow'},
+ {min:40,c:'#4A90D9',d:'#235E9E',l:'#C6DDF5',ion:'VO<sup>2+</sup>',ox:'+4',col:'blue'},
+ {min:65,c:'#3FAE6A',d:'#1E7A44',l:'#C3E8D0',ion:'V<sup>3+</sup>',ox:'+3',col:'green'},
+ {min:85,c:'#8E6CD9',d:'#5B3FA8',l:'#DCD0F6',ion:'V<sup>2+</sup>',ox:'+2',col:'purple'}];
+var LOOK={0:{lid:.18,tilt:-6,blush:0,m:'M182 122 Q196 125.5 209 118'},1:{lid:.12,tilt:-1,blush:.25,m:'M180 121 Q196 128 211 116'},2:{lid:0,tilt:2,blush:.5,m:'M179 120 Q196 132 212 115'},3:{lid:0,tilt:5,blush:.8,m:'M178 119 Q196 136 213 113'},fresh:{lid:0,tilt:0,blush:.2,m:'M180 121 Q196 128 211 116'}};
+var RIGHT=['Electron caught!','Spot on. One more electron for me.','Lovely. That’s exactly what you’d see.','Yes! I can feel myself being reduced.','Nailed it.'];
+var LATE=['Got there. That’s the one to remember.','Yes, that’s it. Worth a second look at the notes.','There it is. Second look did it.'];
+var WRONG=['Hmm, not quite. Have another look.','Not that one. It catches lots of people out.','Close. Take it one step at a time.','No worries. Rule that one out and try again.'];
+var HINT=(window.VANESSA_HINTS&&window.VANESSA_HINTS.length)?window.VANESSA_HINTS:['Hint: read the question again and underline the key word.','Hint: look back at the slide for this round in your notes.','Hint: rule out the answers you know are wrong first.'];
+var FIN={0:['That was a tough set, and that’s fine. Even vanadium needs zinc and a bit of time. Have another go and feed me some more electrons.'],
+ 1:['Good progress. Revisit the rounds in the table and try again. I’m still hungry for electrons!'],
+ 2:['Really solid work. Just a few slips to tidy up next time.'],
+ 3:['Brilliant work! I’m stuffed with electrons. You really know your stuff.']};
+var $=function(i){return document.getElementById(i);};
+var root=$('vn'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var band=0,pct=null,started=false,wrongRun=0,hintI=0,bubT=0,rightN=0,locked=false;
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function bandOf(p){var b=0;B.forEach(function(x,i){if(p>=x.min)b=i;});return b;}
+function paint(){var x=B[band],s=document.documentElement.style;[root,$('vn-mini')].forEach(function(el){el.style.setProperty('--vc',x.c);el.style.setProperty('--vd',x.d);el.style.setProperty('--vl',x.l);});
+ $('vn-ox').innerHTML=x.ion+' · '+x.ox;$('vn-ox').title='Vanadium '+x.ox+', '+x.col;face(started?band:'fresh');}
+function face(k){var L=LOOK[k];$('vn-lid').style.transform='scaleY('+L.lid+')';$('vn-head').style.transform='rotate('+L.tilt+'deg)';$('vn-blush').setAttribute('opacity',L.blush);$('vn-mouth').setAttribute('d',L.m);$('vn-mouth').style.d='path("'+L.m+'")';}
+function say(h,ms,sticky,hint){var b=$('vn-bub');b.innerHTML=h+(hint?'<div class="vn-hrow"><button type="button" id="vn-gotit">Got it ✓</button></div>':'');b.classList.toggle('hint',!!hint);b.classList.add('on');clearTimeout(bubT);if(hint){$('vn-gotit').onclick=function(){b.classList.remove('on','hint');};}if(!sticky)bubT=setTimeout(function(){b.classList.remove('on');},ms||4200);}
+function anim(el,frames,opt){if(reduceMotion||!el.animate)return {finished:Promise.resolve()};var x=el.animate(frames,opt);return {finished:x.finished.then(null,function(){})};}
+/* idle life: blinking and looking around */
+function blink(){var lid=$('vn-lid'),cur=lid.style.transform||'scaleY(0)';anim(lid,[{transform:cur},{transform:'scaleY(1)'},{transform:cur}],{duration:180,easing:'ease-in-out'});setTimeout(blink,2200+Math.random()*4200);}
+function look(){if(!locked){var a=(band===0&&started)?Math.PI*(.15+Math.random()*.7):Math.random()*Math.PI*2,r=Math.random()*3.6;$('vn-pupil').style.transform='translate('+(Math.cos(a)*r).toFixed(1)+'px,'+(Math.sin(a)*r).toFixed(1)+'px)';}setTimeout(look,1300+Math.random()*2200);}
+function lookAt(x,y){$('vn-pupil').style.transform='translate('+x+'px,'+y+'px)';}
+function hop(n,h){anim($('vn-all'),[{transform:'translateY(0)'},{transform:'translateY(-'+(h||9)+'px)',offset:.4},{transform:'translateY(0)',offset:.75},{transform:'translateY(-2px)',offset:.88},{transform:'translateY(0)'}],{duration:520,iterations:n||1,easing:'ease-out'});}
+function ring(){var fx=$('vn-fx'),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx','130');c.setAttribute('cy','110');c.setAttribute('r','30');c.setAttribute('fill','none');c.setAttribute('stroke',B[band].c);c.setAttribute('stroke-width','5');c.style.transformOrigin='130px 110px';c.style.transformBox='view-box';fx.appendChild(c);
+ var a=anim(c,[{transform:'scale(.6)',opacity:.9},{transform:'scale(2.6)',opacity:0}],{duration:900,easing:'ease-out'});if(reduceMotion)c.remove();else a.finished.then(function(){c.remove();});}
+function catchE(){locked=true;lookAt(3.5,-1);var e=$('vn-e'),t=$('vn-tng');e.setAttribute('opacity','1');
+ if(reduceMotion){setTimeout(function(){e.setAttribute('opacity','0');locked=false;},500);return;}
+ anim(e,[{transform:'translate(10px,-70px) scale(.6)',opacity:0},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1.2)',fill:'forwards'}).finished.then(function(){
+  anim(t,[{transform:'scaleX(0)'},{transform:'scaleX(1)',offset:.35},{transform:'scaleX(1)',offset:.5},{transform:'scaleX(0)'}],{duration:520,easing:'ease-in-out'});
+  anim(e,[{transform:'translate(0,0) scale(1)'},{transform:'translate(0,0) scale(1)',offset:.5},{transform:'translate(-25px,16px) scale(.2)',opacity:0}],{duration:520,easing:'ease-in',fill:'forwards'}).finished.then(function(){e.setAttribute('opacity','0');try{e.getAnimations().forEach(function(x){x.cancel();});}catch(_){}locked=false;hop(1,7);});});}
+function loseE(){var e=$('vn-e2'),mo=$('vn-mo');if(reduceMotion)return;e.setAttribute('opacity','1');mo.setAttribute('opacity','1');
+ setTimeout(function(){mo.setAttribute('opacity','0');},550);
+ anim(e,[{transform:'translate(0,0) scale(.15)',opacity:1},{transform:'translate(10px,-3px) scale(.9)',opacity:1,offset:.28},{transform:'translate(26px,-34px) scale(.85)',opacity:.9,offset:.65},{transform:'translate(34px,-70px) scale(.7)',opacity:0}],{duration:1500,easing:'ease-out',fill:'forwards'}).finished.then(function(){e.setAttribute('opacity','0');try{e.getAnimations().forEach(function(x){x.cancel();});}catch(_){}});}
+function ponder(){locked=true;lookAt(-2,-3.5);var h=$('vn-head'),base=h.style.transform||'rotate(0deg)';
+ anim(h,[{transform:base},{transform:'rotate(-13deg)',offset:.3},{transform:'rotate(-9deg)',offset:.65},{transform:base}],{duration:1500,easing:'ease-in-out'}).finished.then(function(){locked=false;});
+ var lid=$('vn-lid'),cur=lid.style.transform||'scaleY(0)';anim(lid,[{transform:cur},{transform:'scaleY(1)',offset:.35},{transform:'scaleY(1)',offset:.55},{transform:cur}],{duration:700,delay:250});}
+function confetti(){if(reduceMotion)return;var box=document.createElement('div');box.className='vn-conf';document.body.appendChild(box);
+ for(var i=0;i<90;i++){var c=document.createElement('i'),x=Math.random()*100,dx=(Math.random()-.5)*30;c.style.left=x+'vw';c.style.background=B[i%4].c;box.appendChild(c);
+  c.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate('+dx+'vw,'+(105+Math.random()*10)+'vh) rotate('+(360+Math.random()*720)+'deg)'}],{duration:2200+Math.random()*1800,delay:Math.random()*700,easing:'cubic-bezier(.25,.6,.45,1)',fill:'forwards'});}
+ setTimeout(function(){box.remove();},5000);}
+function colourParade(n){/* FULLMARKS5: runs through the whole reduction series n times (default once) */if(reduceMotion)return;n=n||1;var i=0;(function step(){var k=band;band=i%4;paint();band=k;ring();i++;if(i<4*n)setTimeout(step,450);else paint();})();}
+/* ---------- public ----------
+   One right answer = one electron gained = down one oxidation state (+5 → +2).
+   One wrong answer = one electron lost = up one oxidation state. */
+function st(){return B[band].ion+' ('+B[band].ox+')';}
+function score(got,possible,quiet){pct=possible?got/possible*100:null;if(quiet){clearTimeout(bubT);$('vn-bub').classList.remove('on','hint');}}
+function right(first){if(first===false){say(pick(LATE));hop(1,5);return;}started=true;wrongRun=0;rightN++;var from=st();catchE();
+ setTimeout(function(){if(band<3){band++;paint();ring();say('Electron eaten! Reduced from '+from+' to '+st()+'.',4500);}
+  else{face(band);say(pick(['Already V<sup>2+</sup>, as reduced as I get. Keep it up!','Yum. Still purple V<sup>2+</sup>. Stay there!']));}},reduceMotion?0:950);}
+function wrong(){started=true;wrongRun++;var from=st();ponder();if(band>0)loseE();
+ setTimeout(function(){if(band>0){band--;paint();}else face(band);
+  if(wrongRun>=2){say((from!==st()?'Oxidised to '+st()+'. ':'')+HINT[hintI%HINT.length],0,true,true);hintI++;}
+  else if(from!==st())say('Oops, I’ve lost an electron. Oxidised from '+from+' to '+st()+'. Win it back!');
+  else say('Not that one. I’m already at +5, so have another look.');},reduceMotion?0:450);}
+function finish(got,total,againFn){var p=total?got/total*100:0,pb=bandOf(p);pct=p;started=true;
+ var h=pick(FIN[pb])+(againFn?'<br><button type="button" id="vn-again">'+(pb===3?'Play again':'Have another go')+'</button>':'');
+ setTimeout(function(){say(h,0,true);var b=$('vn-again');if(b)b.onclick=function(){$('vn-bub').classList.remove('on');againFn();};},1100);
+ if(total&&got>=total){colourParade(5);setTimeout(function(){confetti();hop(3,14);},9200);}
+ else if(pb===3){colourParade();setTimeout(function(){confetti();hop(3,14);},1900);}
+ else if(pb===2){ring();hop(2,10);}
+ else if(pb===1){hop(1,7);}
+ else{var lid=$('vn-lid'),cur=lid.style.transform||'scaleY(0)';anim(lid,[{transform:cur},{transform:'scaleY(1)',offset:.4},{transform:'scaleY(1)',offset:.6},{transform:cur}],{duration:1100,delay:400});}}
+function setState(n){band=Math.max(0,Math.min(3,n));started=true;paint();}
+function reset(){band=0;pct=null;started=false;wrongRun=0;rightN=0;paint();say('Fresh start! I’m back to yellow VO<sub>2</sub><sup>+</sup> (+5). Feed me electrons to reduce me.');}
+$('vn-x').onclick=function(){root.classList.add('vn-hide');$('vn-mini').classList.remove('vn-hide');};
+$('vn-mini').onclick=function(){root.classList.remove('vn-hide');$('vn-mini').classList.add('vn-hide');hop(1,8);};
+paint();blink();look();
+setTimeout(function(){say('Hi, I’m Vanessa, the vanadium chameleon. Each right answer feeds me an electron and reduces me one oxidation state, from yellow +5 to purple +2. Wrong answers oxidise me back up.',7000);hop(1,8);},700);
+return {setState:setState,score:score,right:right,wrong:wrong,finish:finish,reset:reset,say:say};
+})();
+</script>
+<!-- ===== end Vanessa ===== -->
+
+
+<script>
+/* ===== scribble pad: strokes kept in CSS pixels, redrawn on resize; keeps clear of Vanessa ===== */
+(function(){
+var pad=document.getElementById('pad'),cv=document.getElementById('padCv'),ctx=cv.getContext('2d');
+var H=360,strokes=[],hist=[],cur=null,tool='pen',col='#1B1F3B',penSeen=false;
+function size(){var w=cv.clientWidth,d=window.devicePixelRatio||1;cv.style.height=H+'px';cv.width=Math.round(w*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);draw();}
+function line(s){if(!s.p.length)return;ctx.strokeStyle=s.c;ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(s.p[0][0],s.p[0][1]);
+ if(s.p.length===1)ctx.lineTo(s.p[0][0]+.1,s.p[0][1]);for(var i=1;i<s.p.length;i++)ctx.lineTo(s.p[i][0],s.p[i][1]);ctx.stroke();}
+function draw(){ctx.clearRect(0,0,cv.width,cv.height);strokes.forEach(line);if(cur&&!cur.erase)line(cur);}
+function pt(e){var r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function eraseAt(p){var keep=[],gone=[];strokes.forEach(function(s){(s.p.some(function(q){return Math.hypot(q[0]-p[0],q[1]-p[1])<16;})?gone:keep).push(s);});
+ if(gone.length){strokes=keep;hist.push({t:'erase',s:gone});draw();}}
+cv.addEventListener('pointerdown',function(e){
+ if(e.pointerType==='pen')penSeen=true; /* canvas stays touch-action:none so the stylus always draws (pan-y made Edge scroll the page with the pen) */
+ if(penSeen&&e.pointerType==='touch')return; /* palm rejection once a stylus is in use */
+ e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+ var p=pt(e);if(tool==='eraser'||e.buttons===32){cur={erase:true};eraseAt(p);return;}
+ cur={p:[p],c:col};draw();});
+cv.addEventListener('pointermove',function(e){if(!cur)return;var p=pt(e);if(cur.erase){eraseAt(p);return;}cur.p.push(p);draw();});
+function end(){if(!cur)return;if(!cur.erase){strokes.push(cur);hist.push({t:'add',s:cur});}cur=null;draw();}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function setTool(t){tool=t;[].forEach.call(pad.querySelectorAll('[data-pt]'),function(b){b.classList.toggle('on',b.dataset.pt===t);});}
+[].forEach.call(pad.querySelectorAll('[data-pt]'),function(b){b.onclick=function(){setTool(b.dataset.pt);};});
+[].forEach.call(pad.querySelectorAll('[data-pc]'),function(b){b.onclick=function(){col=b.dataset.pc;setTool('pen');
+ [].forEach.call(pad.querySelectorAll('[data-pc]'),function(x){x.classList.toggle('on',x===b);});};});
+document.getElementById('padUndo').onclick=function(){var h=hist.pop();if(!h)return;if(h.t==='add')strokes=strokes.filter(function(s){return s!==h.s;});else if(h.t==='erase')strokes=strokes.concat(h.s);else strokes=h.s;draw();};
+document.getElementById('padClear').onclick=function(){if(!strokes.length)return;hist.push({t:'clear',s:strokes});strokes=[];draw();};
+document.getElementById('padTall').onclick=function(){H=Math.min(H+240,1440);size();};
+document.getElementById('padSave').onclick=function(){var o=document.createElement('canvas'),d=window.devicePixelRatio||1;o.width=cv.width;o.height=cv.height;var c=o.getContext('2d');
+ c.fillStyle='#FFFFFF';c.fillRect(0,0,o.width,o.height);c.drawImage(cv,0,0);var a=document.createElement('a');a.download='Scribble_pad.png';a.href=o.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();};
+/* keep the pad's right edge clear of Vanessa (full card or the small badge) */
+function clear(){pad.style.marginRight='0px';var vn=document.getElementById('vn'),mini=document.getElementById('vn-mini'),el=null;
+ if(vn&&!vn.classList.contains('vn-hide'))el=vn.querySelector('.vn-card')||vn;else if(mini&&!mini.classList.contains('vn-hide'))el=mini;
+ if(el){var v=el.getBoundingClientRect(),p=pad.getBoundingClientRect();var need=p.right-(v.left-12);if(need>0)pad.style.marginRight=Math.min(need,p.width*0.45)+'px';}
+ size();}
+window.addEventListener('resize',clear);
+['vn-x','vn-mini'].forEach(function(id){var b=document.getElementById(id);if(b)b.addEventListener('click',function(){setTimeout(clear,60);});});
+setTimeout(clear,50);
+})();
+</script>
+</body></html>
