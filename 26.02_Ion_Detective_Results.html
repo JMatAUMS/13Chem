@@ -74,14 +74,6 @@ select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:2p
 <div><span class="score" id="score">0 / 0</span><button class="tbtn" id="theme" title="Light / dark">◐ Theme</button></div></header>
 
 
-<!-- PREDICT -->
-<section id="predict" class="hidden">
-<div class="dots" id="dots"></div>
-<div class="main" style="margin-top:12px">
-<div class="panel"><p class="step" id="rtitle"></p><p class="q" id="rname"></p><div class="fig" id="rfig"></div><p class="note" style="margin-top:12px">Two marks per round: one for the observation, one for the product. Marks only count first time. The summary tells you which slide to revisit.</p></div>
-<div class="panel"><p class="step" id="pstep"></p><p class="q" id="pq"></p><div id="pans"></div><div id="pfb"></div><div class="row" id="pnav"></div></div>
-</div></section>
-
 <!-- DETECT -->
 <section id="detect" class="hidden">
 <div class="main">
@@ -307,16 +299,16 @@ function seq(states){ /* states: [{liq,ppt,opt,label,sub,arrow}] */
 
 /* ---------- theme, modes, score ---------- */
 document.getElementById('theme').onclick=function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';};
-var mode='predict';
+var mode='detect';
 function setMode(m){mode=m;[].forEach.call(document.querySelectorAll('.mode'),function(b){b.classList.toggle('on',b.dataset.m===m);});
- document.getElementById('predict').classList.toggle('hidden',m!=='predict');document.getElementById('detect').classList.toggle('hidden',m!=='detect');updScore(true);
+ document.getElementById('detect').classList.toggle('hidden',false);updScore(true);
  }
 [].forEach.call(document.querySelectorAll('.mode'),function(b){b.onclick=function(){setMode(b.dataset.m);};});
 
 /* ===== Results sending (Microsoft Form, school sign-in; no pupil data stored here) ===== */
 var RESULTS={form:'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=5m8jzfatG0i-zfN_1xhlWAHZpTqe8MJKndlJr0KQrlxUNUhNVTdRVUk3Q1dJMUxUV1VCUEQ1MEJRVC4u',f:{"act": "r725ba2cf7e4e4372b40312d1227016e6", "score": "r81453d0887eb4eaea5cddc8ff98fa5cb", "outof": "ra2ea202096134210bacfe266e7559e40", "attempt": "r07c03d7334c94849b1dfbab5d8b43667", "mins": "r63d63209487b4f1497d0bef0d331cab9", "answers": "rd3399eefcb6b43658e34688bae81681d", "check": "re31811e9ff174aa0a9a5e6f8193ee9b6"},salt:'AUMSchem',
- actP:'26.01 Test Tube Lab Predict',actD:'26.02 Ion Detective'};
-var runStartP=Date.now(),runStartD=Date.now(),attP=1,attD=1;
+ actD:'26.02 Ion Detective'};
+var runStartD=Date.now(),attD=1;
 var ION_ORDER=['fe2','cu2','fe3','al3'];
 function rsAttempt(act){var k='chem-attempts-'+act,n=0;try{n=parseInt(localStorage.getItem(k)||'0',10)||0;n++;localStorage.setItem(k,String(n));}catch(e){window._rsN=window._rsN||{};n=window._rsN[act]=(window._rsN[act]||0)+1;}return n||1;}
 function rsCheck(s){s=(s+new Array(401).join('~')).slice(0,400);var t=0;for(var i=0;i<s.length;i++)t+=s.charCodeAt(i)*(i+1);return t%9973;}
@@ -326,7 +318,6 @@ function rsURL(act,parts,att,start){var got=0,n=parts.length;parts.forEach(funct
   var q=[['act',act],['score',got],['outof',n],['attempt',att],['mins',mins],['answers',a],['check',chk]]
     .map(function(p){return RESULTS.f[p[0]]+'='+encodeURIComponent(String(p[1]));}).join('&');
   return RESULTS.form+'&'+q;}
-function rsPartsP(){var parts=[];R.forEach(function(r,i){parts.push(['R'+(i+1)+'Q1',res[i][0]===true]);parts.push(['R'+(i+1)+'Q2',res[i][1]===true]);});return parts;}
 /* Ion Detective: one round per ion (R1 Fe2+, R2 Cu2+, R3 Fe3+, R4 Al3+). Q1 = identified (within two tries), Q2 = identified first time. Q1+Q2 = the 0/1/2 mark shown on screen. */
 function rsPartsD(){var parts=[];ION_ORDER.forEach(function(ion,i){var u=D.filter(function(x){return x.ion===ion;})[0],m=u?u.mark:0;parts.push(['R'+(i+1)+'Q1',m>=1]);parts.push(['R'+(i+1)+'Q2',m===2]);});return parts;}
 function rsSend(url,msgId){var w=null;try{w=window.open(url,'_blank','noopener');}catch(e){}
@@ -334,69 +325,7 @@ function rsSend(url,msgId){var w=null;try{w=window.open(url,'_blank','noopener')
     '<br>No tab? <a href="'+url+'" target="_blank" rel="noopener">Open the results form</a>.';}
 function rsBox(btnId,msgId){return '<div class="row" style="margin-top:12px"><button class="primary" id="'+btnId+'">Send my results to Mr Miller</button></div><p class="note" id="'+msgId+'" style="margin-top:10px">Press <b>Send</b> so Mr Miller can see which slides to revisit. It opens a Microsoft Form with your results filled in; just press Submit.</p>';}
 
-/* ---------- PREDICT ---------- */
-var R=[
- {t:'Round 1',n:'NaOH(aq), a few drops, added to [Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>(aq)',start:{liq:C.fe3,label:'Fe³⁺(aq)',sub:'yellow-brown'},
-  q1:'What do you see?',o1:['A brown precipitate','A green precipitate','A white precipitate that dissolves','The solution turns deep brown, no precipitate'],a1:0,
-  end:[{liq:C.ltbrown,ppt:C.feoh3,label:'Fe(H₂O)₃(OH)₃',sub:'brown ppt',arrow:'OH⁻'}],
-  q2:'Which product forms?',o2:['Fe(H<sub>2</sub>O)<sub>3</sub>(OH)<sub>3</sub>','Fe(H<sub>2</sub>O)<sub>4</sub>(OH)<sub>2</sub>','[Fe(OH)<sub>4</sub>]<sup>−</sup>','[Fe(H<sub>2</sub>O)<sub>5</sub>(OH)]<sup>2+</sup>'],a2:0,
-  why:'Fe<sup>3+</sup> loses three H<sup>+</sup>: [Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup> + 3OH<sup>−</sup> → Fe(H<sub>2</sub>O)<sub>3</sub>(OH)<sub>3</sub> + 3H<sub>2</sub>O. A neutral complex is a precipitate.',slide:'slides 11 and 12'},
- {t:'Round 2',n:'NaOH(aq), a few drops and then in excess, added to [Al(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>(aq)',start:{liq:C.al3,label:'Al³⁺(aq)',sub:'colourless'},
-  q1:'What do you see?',o1:['A white precipitate that dissolves in excess to give a colourless solution','A white precipitate, no change in excess','No visible change at any stage','A colourless solution, then a white precipitate in excess'],a1:0,
-  end:[{liq:C.pale,ppt:C.aloh3,label:'Al(H₂O)₃(OH)₃',sub:'white ppt',arrow:'OH⁻'},{liq:'#FFFFFF',label:'[Al(OH)₄]⁻',sub:'colourless',arrow:'excess'}],
-  q2:'What is the aluminium species in excess NaOH?',o2:['[Al(OH)<sub>4</sub>]<sup>−</sup>','Al(H<sub>2</sub>O)<sub>3</sub>(OH)<sub>3</sub>','[Al(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>','Al<sub>2</sub>O<sub>3</sub>'],a2:0,
-  why:'Al(OH)<sub>3</sub> is amphoteric: Al(H<sub>2</sub>O)<sub>3</sub>(OH)<sub>3</sub> + OH<sup>−</sup> → [Al(OH)<sub>4</sub>]<sup>−</sup> + 3H<sub>2</sub>O.',slide:'slide 13'},
- {t:'Round 3',n:'NaOH(aq) added to [Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>(aq); the tube is then left to stand in the air',start:{liq:C.fe2,label:'Fe²⁺(aq)',sub:'green'},
-  q1:'What do you see?',o1:['A green precipitate that slowly turns brown at the surface','A brown precipitate that slowly turns green','A blue precipitate','The green solution turns yellow, no precipitate'],a1:0,
-  end:[{liq:C.ltgreen,ppt:C.feoh2,label:'Fe(H₂O)₄(OH)₂',sub:'green ppt',arrow:'OH⁻'},{liq:C.ltgreen,ppt:C.feoh2,brownTop:true,label:'in air',sub:'goes brown',arrow:'stand'}],
-  q2:'What is the brown solid that forms on standing?',o2:['Fe(H<sub>2</sub>O)<sub>3</sub>(OH)<sub>3</sub>','FeCO<sub>3</sub>','[Fe(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>','Fe(H<sub>2</sub>O)<sub>4</sub>(OH)<sub>2</sub>'],a2:0,
-  why:'Oxygen in the air oxidises Fe(II) to Fe(III): green Fe(H<sub>2</sub>O)<sub>4</sub>(OH)<sub>2</sub> becomes brown Fe(H<sub>2</sub>O)<sub>3</sub>(OH)<sub>3</sub>.',slide:'slide 12'},
- {t:'Round 4',n:'NaOH(aq) added in excess to [Cu(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>(aq)',start:{liq:C.cu2,label:'Cu²⁺(aq)',sub:'blue'},
-  q1:'What do you see?',o1:['A blue precipitate, no further change in excess','A blue precipitate that dissolves to give a deep blue solution','A blue precipitate that dissolves to give a colourless solution','A green precipitate'],a1:0,
-  end:[{liq:C.ltblue,ppt:C.cuoh2,label:'Cu(H₂O)₄(OH)₂',sub:'blue ppt',arrow:'OH⁻'},{liq:C.ltblue,ppt:C.cuoh2,label:'excess',sub:'no change',arrow:'excess'}],
-  q2:'Which product forms?',o2:['Cu(H<sub>2</sub>O)<sub>4</sub>(OH)<sub>2</sub>','[Cu(OH)<sub>4</sub>]<sup>2−</sup>','[Cu(H<sub>2</sub>O)<sub>2</sub>(NH<sub>3</sub>)<sub>4</sub>]<sup>2+</sup>','[CuCl<sub>4</sub>]<sup>2−</sup>'],a2:0,
-  why:'Cu<sup>2+</sup> loses two H<sup>+</sup>. Copper(II) hydroxide is not amphoteric, so excess NaOH makes no further change.',slide:'slide 12'},
- {t:'Round 5 (stretch)',n:'Ammonia solution, a few drops and then in excess, added to [Cu(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>(aq)',start:{liq:C.cu2,label:'Cu²⁺(aq)',sub:'blue'},
-  q1:'What do you see?',o1:['A blue precipitate that dissolves in excess to give a deep blue solution','A blue precipitate, no change in excess','A deep blue solution at once, never a precipitate','A white precipitate'],a1:0,
-  end:[{liq:C.ltblue,ppt:C.cuoh2,label:'Cu(H₂O)₄(OH)₂',sub:'blue ppt',arrow:'NH₃'},{liq:C.cunh3,label:'[Cu(H₂O)₂(NH₃)₄]²⁺',sub:'deep blue',arrow:'excess'}],
-  q2:'What is the copper species in excess ammonia?',o2:['[Cu(H<sub>2</sub>O)<sub>2</sub>(NH<sub>3</sub>)<sub>4</sub>]<sup>2+</sup>','[Cu(NH<sub>3</sub>)<sub>6</sub>]<sup>2+</sup>','Cu(H<sub>2</sub>O)<sub>4</sub>(OH)<sub>2</sub>','[Cu(OH)<sub>4</sub>]<sup>2−</sup>'],a2:0,
-  why:'First NH<sub>3</sub> acts as a base (removes H<sup>+</sup>): blue ppt. In excess it acts as a ligand: Cu(H<sub>2</sub>O)<sub>4</sub>(OH)<sub>2</sub> + 4NH<sub>3</sub> → [Cu(H<sub>2</sub>O)<sub>2</sub>(NH<sub>3</sub>)<sub>4</sub>]<sup>2+</sup> + 2OH<sup>−</sup> + 2H<sub>2</sub>O. Substitution is incomplete: four NH<sub>3</sub>, not six.',slide:'slide 15'},
- {t:'Round 6 (stretch)',n:'Ammonia solution added in excess to [Al(H<sub>2</sub>O)<sub>6</sub>]<sup>3+</sup>(aq)',start:{liq:C.al3,label:'Al³⁺(aq)',sub:'colourless'},
-  q1:'What do you see?',o1:['A white precipitate that does not dissolve in excess','A white precipitate that dissolves in excess','A colourless solution, no precipitate','A brown precipitate'],a1:0,
-  end:[{liq:C.pale,ppt:C.aloh3,label:'Al(H₂O)₃(OH)₃',sub:'white ppt',arrow:'NH₃'},{liq:C.pale,ppt:C.aloh3,label:'excess',sub:'ppt stays',arrow:'excess'}],
-  q2:'Why does the precipitate not dissolve in excess ammonia?',o2:['Ammonia is a weak base, so [OH<sup>−</sup>] is too low to form [Al(OH)<sub>4</sub>]<sup>−</sup>','Al(OH)<sub>3</sub> is not amphoteric','NH<sub>3</sub> is too large to be a ligand','The reaction needs heating'],a2:0,
-  why:'Al(H<sub>2</sub>O)<sub>3</sub>(OH)<sub>3</sub> is amphoteric, but ammonia solution contains only a low concentration of OH<sup>−</sup> (weak base), so [Al(OH)<sub>4</sub>]<sup>−</sup> does not form.',slide:'slide 15'}
-];
-var ri=0,stage=1,res=R.map(function(){return [null,null];}),order=R.map(function(r){var idx=r.o1.map(function(_,i){return i;}),idx2=r.o2.map(function(_,i){return i;});return [shuffle(idx),shuffle(idx2)];});
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
-function pScore(){var s=0,n=0;res.forEach(function(r){r.forEach(function(v){if(v!==null){n++;if(v)s++;}});});return [s,n];}
-function dots(){document.getElementById('dots').innerHTML=R.map(function(_,i){var r=res[i],c='';if(i===ri)c='now';else if(r[0]!==null&&r[1]!==null)c=(r[0]&&r[1])?'good':(r[0]||r[1])?'half':'bad';return '<span class="dot '+c+'"></span>';}).join('');}
-function showP(){var r=R[ri];document.getElementById('rtitle').textContent=r.t+' of '+R.length;document.getElementById('rname').innerHTML=r.n;
- var st=[r.start];if(stage===2||stage===3)st=st.concat(r.end);document.getElementById('rfig').innerHTML=seq(st);
- var q=stage===1?r.q1:r.q2,o=stage===1?r.o1:r.o2,a=stage===1?r.a1:r.a2,ord=order[ri][stage===1?0:1];
- document.getElementById('pstep').textContent=stage===1?'Step 1 of 2: observation':'Step 2 of 2: product';
- document.getElementById('pq').innerHTML=q;document.getElementById('pfb').innerHTML='';document.getElementById('pnav').innerHTML='';
- if(stage===3){finishRound();return;}
- var box=document.getElementById('pans');box.innerHTML='<div class="opts">'+ord.map(function(i){return '<button class="opt" data-i="'+i+'">'+o[i]+'</button>';}).join('')+'</div>';
- var first=true;[].forEach.call(box.querySelectorAll('.opt'),function(b){b.onclick=function(){var i=+b.dataset.i;
-   if(i===a){b.classList.add('right');[].forEach.call(box.querySelectorAll('.opt'),function(x){x.disabled=true;});
-     if(first)res[ri][stage-1]=true;else if(res[ri][stage-1]===null)res[ri][stage-1]=false;
-     document.getElementById('pfb').innerHTML='<div class="fb good">'+(first?'Correct, first time: 1 mark.':'Correct now, but no mark this time.')+'</div>';
-     var nb=document.createElement('button');nb.className='primary';nb.textContent=stage===1?'Show the product question →':'See why →';nb.onclick=function(){stage++;showP();};document.getElementById('pnav').appendChild(nb);updScore();dots();Vanessa.right(first);
-     if(stage===1){document.getElementById('rfig').innerHTML=seq([r.start].concat(r.end));}}
-   else{b.classList.add('wrong');b.disabled=true;if(first){res[ri][stage-1]=false;updScore();}first=false;document.getElementById('pfb').innerHTML='<div class="fb bad">Not that one. Try again (no mark now).</div>';Vanessa.wrong();}};});}
-function finishRound(){var r=R[ri];document.getElementById('pstep').textContent='Why';document.getElementById('pq').innerHTML='';
- document.getElementById('pans').innerHTML='<div class="fb good" style="font-size:17px">'+r.why+'</div><p class="note">If you lost a mark here, revisit '+r.slide+' of the 26.01 notes.</p>';
- var nb=document.createElement('button');nb.className='primary';nb.textContent=ri<R.length-1?'Next round →':'See my summary →';nb.onclick=function(){if(ri<R.length-1){ri++;stage=1;showP();dots();}else summaryP();};document.getElementById('pnav').appendChild(nb);}
-function summaryP(){var s=pScore();attP=rsAttempt(RESULTS.actP);document.getElementById('rtitle').textContent='Summary';document.getElementById('rname').innerHTML='Predict mode complete';
- document.getElementById('rfig').innerHTML='<div style="padding:18px;text-align:center"><div class="big" style="color:#1B1F3B">'+s[0]+' / 12</div><p style="color:#1B1F3B">Write this score on slide 14 in OneNote.</p></div>';
- document.getElementById('pstep').textContent='Rounds to revisit';document.getElementById('pq').innerHTML='';
- var rows=R.map(function(r,i){var m=(res[i][0]?1:0)+(res[i][1]?1:0);return '<tr><td>'+r.t+'</td><td>'+m+' / 2</td><td>'+(m<2?'Revisit '+r.slide:'Secure')+'</td></tr>';}).join('');
- document.getElementById('pans').innerHTML='<table><tr><th>Round</th><th>Marks</th><th>Next step</th></tr>'+rows+'</table>'+rsBox('rsSendP','rsMsgP');
- (function(url){document.getElementById('rsSendP').onclick=function(){rsSend(url,'rsMsgP');};})(rsURL(RESULTS.actP,rsPartsP(),attP,runStartP));
- document.getElementById('pfb').innerHTML='';var nb=document.createElement('button');nb.className='ghost';nb.textContent='Play again (new order)';nb.onclick=function(){runStartP=Date.now();ri=0;stage=1;res=R.map(function(){return [null,null];});order=R.map(function(r){return [shuffle(r.o1.map(function(_,i){return i;})),shuffle(r.o2.map(function(_,i){return i;}))];});showP();dots();updScore();Vanessa.reset();};
- document.getElementById('pnav').innerHTML='';document.getElementById('pnav').appendChild(nb);dots();Vanessa.finish(s[0],12,nb.onclick);}
-
 /* ---------- DETECT ---------- */
 var IONS={fe2:{n:'Fe²⁺',liq:C.fe2,col:'green'},cu2:{n:'Cu²⁺',liq:C.cu2,col:'blue'},fe3:{n:'Fe³⁺',liq:C.fe3,col:'yellow-brown'},al3:{n:'Al³⁺',liq:C.al3,col:'colourless'}};
 var REAG=[['naoh','NaOH(aq), a few drops'],['naohx','NaOH(aq) in excess'],['nh3','NH₃(aq), a few drops'],['nh3x','NH₃(aq) in excess'],['co3','Na₂CO₃(aq)'],['air','NaOH(aq), then leave in air']];
@@ -435,10 +364,9 @@ document.getElementById('dchk').onclick=function(){var u=D[cur],v=document.getEl
   fb.innerHTML+='<div class="fb good"><b>All four done: '+s+' / 8</b> using '+tot+' tests. Write your score on the Task 3 slide. '+(tot>8?'Challenge: press New set and identify all four in 8 tests or fewer.':'Expert efficiency!')+'</div>';attD=rsAttempt(RESULTS.actD);fb.innerHTML+=rsBox('rsSendD','rsMsgD');(function(url){document.getElementById('rsSendD').onclick=function(){rsSend(url,'rsMsgD');};})(rsURL(RESULTS.actD,rsPartsD(),attD,runStartD));Vanessa.finish(s,8,function(){newSet();Vanessa.reset();});}};
 document.getElementById('dnew').onclick=function(){newSet();Vanessa.reset();};
 
-function updScore(q){var e=document.getElementById('score');if(mode==='predict'){var s=pScore();e.textContent='Predict: '+s[0]+' / '+(s[1])+' answered';Vanessa.score(s[0],s[1],q);}
- else{var m=D.reduce(function(a,x){return a+x.mark;},0),n=D.filter(function(x){return x.done;}).length;e.textContent='Detective: '+m+' / '+(n*2);Vanessa.score(m,n*2,q);}}
+function updScore(q){var e=document.getElementById('score');var m=D.reduce(function(a,x){return a+x.mark;},0),n=D.filter(function(x){return x.done;}).length;e.textContent='Detective: '+m+' / '+(n*2);Vanessa.score(m,n*2,q);}
 
-newSet();showP();dots();
+newSet();
 setMode('detect');
 })();
 </script>

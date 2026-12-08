@@ -82,23 +82,7 @@ select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:2p
 <div class="panel"><p class="step" id="pstep"></p><p class="q" id="pq"></p><div id="pans"></div><div id="pfb"></div><div class="row" id="pnav"></div></div>
 </div></section>
 
-<!-- DETECT -->
-<section id="detect" class="hidden">
-<div class="main">
-<div class="panel"><h2>Four unknown solutions</h2><p class="note" style="margin:0">Each is one of Fe<sup>2+</sup>, Cu<sup>2+</sup>, Fe<sup>3+</sup> or Al<sup>3+</sup> (all different). Colour is a clue, not proof: you must test each unknown with <b>at least two reagents</b> before you can name it. A fresh sample is used for every test.</p>
-<div class="unk" id="unk" style="margin-top:12px"></div>
-<div class="fig" id="dfig"></div>
-</div>
-<div class="panel"><p class="step">Unknown <span id="dcur">A</span>: add a reagent</p>
-<div class="row" id="reag"></div>
-<div id="dobs" class="fb" style="display:none"></div>
-<p class="step" style="margin-top:14px">Identify unknown <span id="dcur2">A</span></p>
-<div class="row"><select id="dsel"><option value="">Choose the ion…</option><option value="fe2">Fe²⁺  iron(II)</option><option value="cu2">Cu²⁺  copper(II)</option><option value="fe3">Fe³⁺  iron(III)</option><option value="al3">Al³⁺  aluminium</option></select><button class="primary" id="dchk">Check</button></div>
-<div id="dfb"></div>
-<p class="step" style="margin-top:14px">Lab book (copy this into OneNote)</p>
-<table id="log"><tr><th>Unknown</th><th>Reagent</th><th>Observation</th></tr></table>
-<div class="row" style="margin-top:12px"><button class="ghost" id="dnew">New set of unknowns</button><span class="note" id="dtests"></span></div>
-</div></div></section>
+
 
 <section class="pad" id="pad" aria-label="Scribble pad">
  <div class="pad-head"><h2>Scribble pad</h2><span class="note" style="margin:0">Working out only: not marked, not saved.</span><span class="sp"></span>
@@ -309,14 +293,14 @@ function seq(states){ /* states: [{liq,ppt,opt,label,sub,arrow}] */
 document.getElementById('theme').onclick=function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';};
 var mode='predict';
 function setMode(m){mode=m;[].forEach.call(document.querySelectorAll('.mode'),function(b){b.classList.toggle('on',b.dataset.m===m);});
- document.getElementById('predict').classList.toggle('hidden',m!=='predict');document.getElementById('detect').classList.toggle('hidden',m!=='detect');updScore(true);
+ document.getElementById('predict').classList.toggle('hidden',false);updScore(true);
  }
 [].forEach.call(document.querySelectorAll('.mode'),function(b){b.onclick=function(){setMode(b.dataset.m);};});
 
 /* ===== Results sending (Microsoft Form, school sign-in; no pupil data stored here) ===== */
 var RESULTS={form:'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=5m8jzfatG0i-zfN_1xhlWAHZpTqe8MJKndlJr0KQrlxUNUhNVTdRVUk3Q1dJMUxUV1VCUEQ1MEJRVC4u',f:{"act": "r725ba2cf7e4e4372b40312d1227016e6", "score": "r81453d0887eb4eaea5cddc8ff98fa5cb", "outof": "ra2ea202096134210bacfe266e7559e40", "attempt": "r07c03d7334c94849b1dfbab5d8b43667", "mins": "r63d63209487b4f1497d0bef0d331cab9", "answers": "rd3399eefcb6b43658e34688bae81681d", "check": "re31811e9ff174aa0a9a5e6f8193ee9b6"},salt:'AUMSchem',
- actP:'26.01 Test Tube Lab Predict',actD:'26.02 Ion Detective'};
-var runStartP=Date.now(),runStartD=Date.now(),attP=1,attD=1;
+ actP:'26.01 Test Tube Lab Predict'};
+var runStartP=Date.now(),attP=1;
 var ION_ORDER=['fe2','cu2','fe3','al3'];
 function rsAttempt(act){var k='chem-attempts-'+act,n=0;try{n=parseInt(localStorage.getItem(k)||'0',10)||0;n++;localStorage.setItem(k,String(n));}catch(e){window._rsN=window._rsN||{};n=window._rsN[act]=(window._rsN[act]||0)+1;}return n||1;}
 function rsCheck(s){s=(s+new Array(401).join('~')).slice(0,400);var t=0;for(var i=0;i<s.length;i++)t+=s.charCodeAt(i)*(i+1);return t%9973;}
@@ -327,8 +311,6 @@ function rsURL(act,parts,att,start){var got=0,n=parts.length;parts.forEach(funct
     .map(function(p){return RESULTS.f[p[0]]+'='+encodeURIComponent(String(p[1]));}).join('&');
   return RESULTS.form+'&'+q;}
 function rsPartsP(){var parts=[];R.forEach(function(r,i){parts.push(['R'+(i+1)+'Q1',res[i][0]===true]);parts.push(['R'+(i+1)+'Q2',res[i][1]===true]);});return parts;}
-/* Ion Detective: one round per ion (R1 Fe2+, R2 Cu2+, R3 Fe3+, R4 Al3+). Q1 = identified (within two tries), Q2 = identified first time. Q1+Q2 = the 0/1/2 mark shown on screen. */
-function rsPartsD(){var parts=[];ION_ORDER.forEach(function(ion,i){var u=D.filter(function(x){return x.ion===ion;})[0],m=u?u.mark:0;parts.push(['R'+(i+1)+'Q1',m>=1]);parts.push(['R'+(i+1)+'Q2',m===2]);});return parts;}
 function rsSend(url,msgId){var w=null;try{w=window.open(url,'_blank','noopener');}catch(e){}
   document.getElementById(msgId).innerHTML='<b>The results form has opened in a new tab.</b> Check you are signed in with your school account, then press <b>Submit</b> there.'+
     '<br>No tab? <a href="'+url+'" target="_blank" rel="noopener">Open the results form</a>.';}
@@ -397,48 +379,9 @@ function summaryP(){var s=pScore();attP=rsAttempt(RESULTS.actP);document.getElem
  document.getElementById('pfb').innerHTML='';var nb=document.createElement('button');nb.className='ghost';nb.textContent='Play again (new order)';nb.onclick=function(){runStartP=Date.now();ri=0;stage=1;res=R.map(function(){return [null,null];});order=R.map(function(r){return [shuffle(r.o1.map(function(_,i){return i;})),shuffle(r.o2.map(function(_,i){return i;}))];});showP();dots();updScore();Vanessa.reset();};
  document.getElementById('pnav').innerHTML='';document.getElementById('pnav').appendChild(nb);dots();Vanessa.finish(s[0],12,nb.onclick);}
 
-/* ---------- DETECT ---------- */
-var IONS={fe2:{n:'Fe²⁺',liq:C.fe2,col:'green'},cu2:{n:'Cu²⁺',liq:C.cu2,col:'blue'},fe3:{n:'Fe³⁺',liq:C.fe3,col:'yellow-brown'},al3:{n:'Al³⁺',liq:C.al3,col:'colourless'}};
-var REAG=[['naoh','NaOH(aq), a few drops'],['naohx','NaOH(aq) in excess'],['nh3','NH₃(aq), a few drops'],['nh3x','NH₃(aq) in excess'],['co3','Na₂CO₃(aq)'],['air','NaOH(aq), then leave in air']];
-function result(ion,rg){ /* returns {liq,ppt,opt,obs} */
- var P={fe2:[C.ltgreen,C.feoh2,'green precipitate'],cu2:[C.ltblue,C.cuoh2,'blue precipitate'],fe3:[C.ltbrown,C.feoh3,'brown precipitate'],al3:[C.pale,C.aloh3,'white precipitate']}[ion];
- if(rg==='naoh'||rg==='nh3')return {liq:P[0],ppt:P[1],obs:P[2]};
- if(rg==='naohx'){if(ion==='al3')return {liq:'#FFFFFF',obs:'white precipitate forms, then dissolves in excess to give a colourless solution'};return {liq:P[0],ppt:P[1],obs:P[2]+'; no further change in excess'};}
- if(rg==='nh3x'){if(ion==='cu2')return {liq:C.cunh3,obs:'blue precipitate forms, then dissolves in excess to give a deep blue solution'};return {liq:P[0],ppt:P[1],obs:P[2]+'; no further change in excess'};}
- if(rg==='co3'){if(ion==='fe2')return {liq:C.ltgreen,ppt:C.feco3,obs:'green precipitate; no effervescence'};if(ion==='cu2')return {liq:C.ltblue,ppt:C.cuco3,obs:'blue-green precipitate; no effervescence'};
-   return {liq:P[0],ppt:P[1],bub:true,obs:P[2]+' and effervescence (bubbles of gas)'};}
- if(rg==='air'){if(ion==='fe2')return {liq:C.ltgreen,ppt:C.feoh2,brown:true,obs:'green precipitate; turns brown at the surface on standing'};return {liq:P[0],ppt:P[1],obs:P[2]+'; no change on standing'};}
-}
-var D,cur;
-function newSet(){runStartD=Date.now();var k=shuffle(['fe2','cu2','fe3','al3']);D=['A','B','C','D'].map(function(L,i){return {L:L,ion:k[i],tests:{},done:false,tries:0,mark:0};});cur=0;
- var tb=document.getElementById('log');tb.innerHTML='<tr><th>Unknown</th><th>Reagent</th><th>Observation</th></tr>';drawUnk();pick(0);updScore();}
-function drawUnk(){document.getElementById('unk').innerHTML=D.map(function(u,i){var ion=IONS[u.ion];return '<div class="uk'+(i===cur?' on':'')+(u.done?(u.mark?' ok':' bad'):'')+'" data-i="'+i+'">'+svgw(100,180,tube(26,14,48,140,ion.liq,null,{}))+'<div class="nm">'+u.L+(u.done?': '+IONS[u.ion].n:'')+'</div></div>';}).join('');
- [].forEach.call(document.querySelectorAll('.uk'),function(e){e.onclick=function(){pick(+e.dataset.i);};});}
-function pick(i){cur=i;drawUnk();var u=D[i];document.getElementById('dcur').textContent=u.L;document.getElementById('dcur2').textContent=u.L;
- document.getElementById('dfig').innerHTML=svgw(300,280,tube(118,24,64,200,IONS[u.ion].liq,null,{label:'Unknown '+u.L,sub:'fresh sample'}));
- document.getElementById('dobs').style.display='none';document.getElementById('dfb').innerHTML='';document.getElementById('dsel').value='';
- document.getElementById('dsel').disabled=u.done;document.getElementById('dchk').disabled=u.done;tests();}
-function tests(){var u=D[cur],n=Object.keys(u.tests).length,tot=D.reduce(function(a,x){return a+Object.keys(x.tests).length;},0);
- document.getElementById('dtests').textContent='Unknown '+u.L+': '+n+' reagent'+(n===1?'':'s')+' tried. Total tests: '+tot+' (expert: 8 or fewer).';}
-document.getElementById('reag').innerHTML=REAG.map(function(r){return '<button class="rg" data-r="'+r[0]+'">'+r[1]+'</button>';}).join('');
-[].forEach.call(document.querySelectorAll('.rg'),function(b){b.onclick=function(){var u=D[cur],rg=b.dataset.r,res=result(u.ion,rg),lab=REAG.filter(function(x){return x[0]===rg;})[0][1];
- document.getElementById('dfig').innerHTML=svgw(300,280,tube(118,24,64,200,res.liq,res.ppt,{label:'Unknown '+u.L,sub:lab,bubbles:res.bub,brownTop:res.brown}));
- var o=document.getElementById('dobs');o.style.display='block';o.className='fb good';o.innerHTML='<b>Observation:</b> '+res.obs;
- if(!u.tests[rg]){u.tests[rg]=1;var tr=document.createElement('tr');tr.innerHTML='<td>'+u.L+'</td><td>'+lab+'</td><td>'+res.obs+'</td>';document.getElementById('log').appendChild(tr);}tests();};});
-document.getElementById('dchk').onclick=function(){var u=D[cur],v=document.getElementById('dsel').value,fb=document.getElementById('dfb');if(!v||u.done)return;
- if(Object.keys(u.tests).length<2){fb.innerHTML='<div class="fb bad">You need evidence: test unknown '+u.L+' with at least two different reagents first.</div>';return;}
- u.tries++;if(v===u.ion){u.done=true;u.mark=u.tries===1?2:1;fb.innerHTML='<div class="fb good">Correct: '+u.L+' is '+IONS[u.ion].n+'. '+u.mark+' mark'+(u.mark>1?'s':'')+'.</div>';}
- else if(u.tries>=2){u.done=true;u.mark=0;fb.innerHTML='<div class="fb bad">Not right. '+u.L+' is '+IONS[u.ion].n+'. Look back at the AQA sheet: which observation would have told you?</div>';}
- else fb.innerHTML='<div class="fb bad">Not right. Check your lab book against the AQA sheet, then try once more (1 mark).</div>';
- drawUnk();updScore();if(v===u.ion)Vanessa.right(u.tries===1);else Vanessa.wrong();document.getElementById('dsel').disabled=u.done;document.getElementById('dchk').disabled=u.done;
- if(D.every(function(x){return x.done;})){var s=D.reduce(function(a,x){return a+x.mark;},0),tot=D.reduce(function(a,x){return a+Object.keys(x.tests).length;},0);
-  fb.innerHTML+='<div class="fb good"><b>All four done: '+s+' / 8</b> using '+tot+' tests. Write your score on the Task 3 slide. '+(tot>8?'Challenge: press New set and identify all four in 8 tests or fewer.':'Expert efficiency!')+'</div>';attD=rsAttempt(RESULTS.actD);fb.innerHTML+=rsBox('rsSendD','rsMsgD');(function(url){document.getElementById('rsSendD').onclick=function(){rsSend(url,'rsMsgD');};})(rsURL(RESULTS.actD,rsPartsD(),attD,runStartD));Vanessa.finish(s,8,function(){newSet();Vanessa.reset();});}};
-document.getElementById('dnew').onclick=function(){newSet();Vanessa.reset();};
+function updScore(q){var e=document.getElementById('score');var s=pScore();e.textContent='Predict: '+s[0]+' / '+(s[1])+' answered';Vanessa.score(s[0],s[1],q);}
 
-function updScore(q){var e=document.getElementById('score');if(mode==='predict'){var s=pScore();e.textContent='Predict: '+s[0]+' / '+(s[1])+' answered';Vanessa.score(s[0],s[1],q);}
- else{var m=D.reduce(function(a,x){return a+x.mark;},0),n=D.filter(function(x){return x.done;}).length;e.textContent='Detective: '+m+' / '+(n*2);Vanessa.score(m,n*2,q);}}
-
-newSet();showP();dots();
+showP();dots();
 setMode('predict');
 })();
 </script>
