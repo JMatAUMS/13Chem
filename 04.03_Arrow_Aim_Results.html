@@ -225,7 +225,7 @@ function sn2(R,nu,hal,opt){
   var Cl=A_('Cl',hal,Rc.last.x+wd(Rc.last)+62+30,Y0,{lp:[90,270,0]});Cl.x=Rc.last.x+wd(Rc.last)+105+wd(Cl);at.push(Cl);bd.push([Rc.id,'Cl',1]);
   cur=Cl.x+wd(Cl)+50;
   var S={texts:tx,rx:rx};
-  S.arrows=[{s:{lp:'Nu',a:0},e:{at:Rc.id,a:multi?105:165},b:multi?0.75:0.8},{s:{bond:[Rc.id,'Cl']},e:{at:'Cl',a:125},b:0.9}];
+  S.arrows=[{s:{lp:'Nu',a:0},e:{at:Rc.id,a:multi?125:80},b:multi?0.75:0.8},{s:{bond:[Rc.id,'Cl']},e:{at:'Cl',a:125},b:0.9}];
   S.atoms=at;S.bonds=bd;
   if(opt.rOnly){S.W=cur+10;S.H=330;return S;}
   rx.push([cur,cur+90,Y0]);cur+=90+45;
@@ -270,7 +270,7 @@ function eadd(hal,step){
   var Q1=A_('Q1','CH₂',cur2+wd(C1x()),Y0,{ch:'+',cha:45}),Q2=A_('Q2','CH₃',0,Y0);Q2.x=Q1.x+wd(Q1)+62+wd(Q2);at.push(Q1,Q2);bd.push(['Q1','Q2',1]);
   cur2=Q2.x+wd(Q2)+55;rx.push([cur2,cur2+90,Y0]);cur2+=140;
   var Xp=A_('P0',hal,cur2+wd(Xn),Y0,{lp:[90,270,180]}),R1=A_('P1','CH₂',0,Y0),R2=A_('P2','CH₃',0,Y0);R1.x=Xp.x+wd(Xp)+62+wd(R1);R2.x=R1.x+wd(R1)+62+wd(R2);at.push(Xp,R1,R2);bd.push(['P0','P1',1],['P1','P2',1]);
-  return {atoms:at,bonds:bd,texts:tx,rx:rx,W:R2.x+wd(R2)+60,H:320,arrows:[{s:{lp:'Nu',a:0},e:{at:'Q1',a:160},b:0.8}]};
+  return {atoms:at,bonds:bd,texts:tx,rx:rx,W:R2.x+wd(R2)+60,H:320,arrows:[{s:{lp:'Nu',a:0},e:{at:'Q1',a:80},b:0.8}]};
 }
 function C1x(){return {l:'CH₂'};}
 function gen(kind){
