@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Quiz Round 4: Mechanisms</title><style>
+:root{--bg:#F3F5FB;--surface:#FFFFFF;--ink:#1B1F3B;--muted:#5B6180;--line:#D9DEEC;--pos:#2E86AB;--neg:#D1495B;--gold:#E0A526;--ok:#2F7D6D;--bad:#B8344A;--chip:#E7EBF6;
+ --display:Cambria,Caladea,Georgia,serif;--body:Calibri,Carlito,Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12152B;--surface:#1B2040;--ink:#EEF1FA;--muted:#A3AACB;--line:#2E3560;--pos:#5BB3D6;--neg:#F0707F;--gold:#F4B942;--ok:#5CC2AC;--bad:#F0707F;--chip:#262C54;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12152B;--surface:#1B2040;--ink:#EEF1FA;--muted:#A3AACB;--line:#2E3560;--pos:#5BB3D6;--neg:#F0707F;--gold:#F4B942;--ok:#5CC2AC;--bad:#F0707F;--chip:#262C54;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;padding:20px 16px 40px}
+.wrap{max-width:1060px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+h1{font-family:var(--display);font-size:clamp(26px,4vw,34px);margin:0;line-height:1.15}
+h2{font-family:var(--display);font-size:22px;margin:0 0 6px}
+.sub{color:var(--muted);margin:2px 0 0;font-size:15px}
+.score{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;font-size:18px}
+.tbtn{font:inherit;font-size:14px;background:var(--chip);color:var(--ink);border:none;border-radius:999px;padding:4px 12px;cursor:pointer;margin-left:10px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.mode{font:inherit;font-weight:700;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 18px;cursor:pointer}
+.mode.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,var(--surface))}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dot{width:34px;height:7px;border-radius:4px;background:var(--line)}
+.dot.now{background:var(--gold)}.dot.good{background:var(--ok)}.dot.half{background:var(--gold)}.dot.bad{background:var(--bad)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px}
+@media (max-width:780px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.fig{background:#FFFFFF;color:#1B1F3B;border-radius:10px;padding:10px;margin-top:10px}
+.fig svg{display:block;width:100%;height:auto}
+.step{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.07em;margin:0 0 6px;font-weight:700}
+.q{margin:0 0 6px;font-weight:700;font-size:19px}
+.opts{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:10px 14px;text-align:left;min-height:46px}
+.opt:hover:not([disabled]){border-color:var(--pos)}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--surface))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--surface))}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.primary{background:var(--ink);color:var(--bg);border:none;border-radius:10px;padding:11px 20px;font-weight:700;min-height:46px}
+.ghost{background:none;border:2px solid var(--line);border-radius:10px;padding:9px 16px;font-weight:700}
+.rg{background:var(--chip);border:2px solid transparent;border-radius:10px;padding:9px 12px;font-weight:700;min-height:44px}
+.rg:hover{border-color:var(--pos)}
+.fb{margin:8px 0;padding:10px 12px;border-radius:10px;font-size:16px}
+.fb.good{background:color-mix(in srgb,var(--ok) 14%,var(--surface));border:1px solid var(--ok)}
+.fb.bad{background:color-mix(in srgb,var(--bad) 11%,var(--surface));border:1px solid var(--bad)}
+.note{color:var(--muted);font-size:14px}
+.big{font-family:var(--display);font-size:52px;line-height:1}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+sub,sup{font-size:.72em}
+select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
+.hidden{display:none}
+
+/* ===== scribble pad ===== */
+.pad{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px}
+.pad-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:10px}
+.pad-head h2{font-family:var(--display);font-size:20px;margin:0 8px 0 0}
+.pad-head .sp{flex:1}
+.pad-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pad-tools button{font:inherit;font-size:15px;font-weight:600;min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.pad-tools button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.pad-tools .sw{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.pad-tools .sw.on{box-shadow:0 0 0 3px var(--gold)}
+.pad-box{position:relative;background:#FFFFFF;border:2px dashed #9AA3BC;border-radius:12px;overflow:hidden;
+ background-image:linear-gradient(#E7EBF6 1px,transparent 1px);background-size:100% 36px}
+.pad-box canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.pad-note{font-size:13px;color:var(--muted);margin:6px 2px 0}
+@media print{.pad{display:none}}
+
+/* ===== team quiz additions ===== */
+.teamchip{font-weight:700;background:var(--gold);color:#1B1F3B;border-radius:999px;padding:4px 14px;margin-right:8px;font-size:15px}
+.startp{max-width:640px}
+.startp input,#numIn{font:inherit;font-size:20px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);min-height:48px}
+.startp input{width:100%;margin:8px 0 12px}
+#numIn{width:220px}
+#numIn.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
+#numIn.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 11%,var(--surface))}
+.unit{font-weight:700;font-size:19px}
+.qhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.qmarks{font-weight:700;color:var(--muted);white-space:nowrap}
+.qtext{font-size:20px;font-weight:700;margin:4px 0 12px;line-height:1.35}
+.data{background:var(--chip);border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:16px}
+.opt.pick{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.arbox{background:var(--chip);border-radius:10px;padding:6px 14px;margin-bottom:8px}
+.arbox p{margin:8px 0}
+.lines{margin:0;padding-left:28px;display:flex;flex-direction:column;gap:8px}
+.lines .opt{width:100%}
+.bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:12px;border:2px dashed var(--line);border-radius:12px;min-height:62px;background:color-mix(in srgb,var(--chip) 50%,var(--surface))}
+.bank::before{content:"Word bank";display:block;width:100%;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chipq{font:inherit;font-weight:700;font-size:16px;background:var(--surface);color:var(--ink);border:2px solid var(--pos);border-radius:10px;padding:7px 12px;min-height:42px;cursor:grab;touch-action:none;user-select:none;text-align:left}
+.chipq.sel{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold);}
+.chipq.lift{opacity:.35}
+.chipq.ghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-60%);box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.chipq.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--surface))}
+.chipq.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
+.gaptext{font-size:20px;line-height:2.3;margin:0}
+.slot{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:130px;min-height:46px;vertical-align:middle;border:2px dashed var(--muted);border-radius:10px;padding:2px;margin:0 3px;background:var(--surface);cursor:pointer;line-height:1.2}
+.slot.wide{min-width:min(100%,320px);width:100%}
+.slot.ok{border:2px solid var(--ok)}.slot.bad{border:2px solid var(--bad)}
+.slot .chipq{cursor:pointer}
+.fix,.fixi{font-size:14px;font-weight:700;color:var(--ok);padding:2px 6px}
+.mt{width:100%;border-collapse:collapse}
+.mt td{border:none;padding:5px 4px;vertical-align:middle}
+.mt .ml{font-weight:700;width:42%}
+.arrowc{width:24px;color:var(--muted)}
+.fig.lbl{position:relative;padding:0;overflow:visible}
+.fig.lbl .lslot{position:absolute;margin:0;min-width:0;font-size:14px;background:rgba(255,255,255,.92);border-color:#5B6180;color:#1B1F3B}
+.fig.lbl .lslot .chipq{font-size:13px;padding:3px 6px;min-height:0;background:#fff;color:#1B1F3B}
+.fig.lbl .fix{font-size:12px;color:#2F7D6D}
+.fig .lv{font:600 19px Calibri,Carlito,Arial,sans-serif;fill:#1B1F3B}
+.fig .lv.sm{font-size:15px;font-weight:400}
+.fig .atom{font:700 26px Calibri,Carlito,Arial,sans-serif;fill:#1B1F3B;dominant-baseline:central;text-anchor:middle}
+.fig .atom.e{text-anchor:end}.fig .atom.s{text-anchor:start}.fig .atom.sm{font-size:16px;font-weight:400}
+.fig .cap{font:400 14px Calibri,Carlito,Arial,sans-serif;fill:#5B6180;text-anchor:middle}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.bin{border:2px dashed var(--muted);border-radius:12px;padding:10px;min-height:150px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;background:var(--surface);cursor:pointer}
+.binh{width:100%;font-family:var(--display);font-weight:700;font-size:19px;margin-bottom:4px}
+.oend{margin:6px 0;font-weight:700;color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+.olist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.oitem{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);min-height:52px}
+.oitem.ok{border-color:var(--ok)}.oitem.bad{border-color:var(--bad)}
+.onum{width:30px;height:30px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.otext{flex:1;font-weight:600}
+.obtns{display:flex;gap:6px}
+.ob{width:44px;height:40px;border-radius:8px;border:2px solid var(--line);background:var(--chip);font-size:16px}
+.ob:disabled{opacity:.35}
+.fig.spot svg .hot{fill:transparent;cursor:pointer;stroke:transparent;stroke-width:3}
+.fig.spot svg .hot:hover{fill:rgba(224,165,38,.22)}
+.fig.spot svg .hot.pick{fill:rgba(224,165,38,.3);stroke:#E0A526}
+.fig.spot svg .hot.right{fill:rgba(47,125,109,.25);stroke:#2F7D6D}
+.fig.spot svg .hot.wrong{fill:rgba(184,52,74,.22);stroke:#B8344A}
+.formula{font-size:30px;font-weight:700;text-align:center;background:#fff;color:#1B1F3B;border-radius:12px;padding:14px;margin:0 0 12px}
+.built{display:flex;flex-wrap:wrap;gap:4px;min-height:58px;align-items:center;border:2px dashed var(--muted);border-radius:12px;padding:6px 10px;background:var(--surface)}
+.built.ok{border:2px solid var(--ok)}.built.bad{border:2px solid var(--bad)}
+.built .ph{color:var(--muted);font-size:15px}
+#tbank::before{content:"Tiles"}
+.tile{font:inherit;font-size:18px;font-weight:700;border:2px solid var(--pos);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 12px;min-height:44px}
+.tile.in{border-color:var(--gold)}
+.tile.usedt{opacity:.25;pointer-events:none}
+.fig.arw svg{max-height:56vh}
+.fig.arw .hit{fill:transparent;cursor:pointer}
+.fig.arw .src:hover{fill:rgba(224,165,38,.25)}
+.fig.arw .src.sel{fill:rgba(224,165,38,.3);stroke:#E0A526;stroke-width:2}
+.fig.arw .tgt.on{stroke:#2E86AB;stroke-width:1.5;stroke-dasharray:3 3}
+.fig.arw .tgt.on:hover{fill:rgba(46,134,171,.2)}
+.fig.arw .arr{fill:none;stroke:#2E86AB;stroke-width:3;stroke-linecap:round;cursor:pointer}
+.fig.arw .arr.ok{stroke:#2F7D6D}.fig.arw .arr.bad{stroke:#B8344A}.fig.arw .arr.ans{stroke:#7B4FA0;stroke-dasharray:7 5}
+.ghost.sm{padding:4px 12px;font-size:14px}
+.fb.half{background:color-mix(in srgb,var(--gold) 16%,var(--surface));border:1px solid var(--gold)}
+.dot{width:28px}
+#sumTable td,#sumTable th{padding:6px 10px}
+</style></head><body><div class="wrap">
+<header><div><h1>Round 4: Mechanisms</h1><p class="sub"><b>Vanessa quiz</b> · 111.01 Year 13 Team Quiz · Curly arrows, nucleophiles and electrophiles</p></div>
+<div><span class="teamchip hidden" id="teamChip"></span><span class="score" id="score">0 / 12</span><button class="tbtn" id="theme" title="Light / dark">◐ Theme</button></div></header>
+
+<section id="start" class="panel startp">
+ <h2>Before you start</h2>
+ <p style="margin:0 0 6px">Type your <b>team code name</b>. Use the same name in every round, and <b>no real names</b>.</p>
+ <input id="teamIn" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Team Vanadium">
+ <p class="note" id="teamMsg" style="margin:0 0 10px">This round has 7 questions worth 12 marks. Each question has <b>one go</b>: talk it through as a team, then lock in your answer. At the end, your <b>team captain</b> sends the results. It must be the same captain every round.</p>
+ <p class="note" style="margin:0 0 12px"><b>Captains, before round 1:</b> sign your team up once, with your joker round: <a href="https://forms.cloud.microsoft/e/X0Z1fti1xL" target="_blank" rel="noopener">111.01 Team Quiz: team sign-up</a>. Use the school account you will send results from.</p>
+ <div class="row"><button class="primary" id="go">Start round 4</button></div>
+</section>
+
+<section id="quiz" class="hidden">
+ <div class="dots" id="dots"></div>
+ <div class="panel" style="margin-top:12px">
+  <div class="qhead"><p class="step" id="qstep"></p><span class="qmarks" id="qmarks"></span></div>
+  <p class="qtext" id="qtext"></p>
+  <div id="qbody"></div>
+  <div id="qfb"></div>
+  <div class="row" style="margin-top:12px"><button class="primary" id="lock" disabled>Lock in our answer</button><button class="primary hidden" id="next">Next question →</button></div>
+ </div>
+</section>
+
+<section id="sum" class="hidden">
+ <div class="panel">
+  <p class="step">Summary</p><h2 id="sumTitle"></h2>
+  <p class="big" id="sumBig"></p>
+  <table id="sumTable" style="margin-top:12px"></table>
+  <div id="sumSend"></div>
+  <p class="note" style="margin-top:10px">Then wait for Mr Miller to go through the answers on the board.</p>
+ </div>
+</section>
+
+<section class="pad" id="pad" aria-label="Scribble pad">
+ <div class="pad-head"><h2>Scribble pad</h2><span class="note" style="margin:0">Working out only: not marked, not saved.</span><span class="sp"></span>
+  <div class="pad-tools">
+   <button type="button" data-pt="pen" class="on" title="Pen">✎ Pen</button>
+   <button type="button" class="sw on" data-pc="#1B1F3B" style="background:#1B1F3B" title="Black"></button>
+   <button type="button" class="sw" data-pc="#2E86AB" style="background:#2E86AB" title="Blue"></button>
+   <button type="button" class="sw" data-pc="#D1495B" style="background:#D1495B" title="Red"></button>
+   <button type="button" class="sw" data-pc="#2E9D4F" style="background:#2E9D4F" title="Green"></button>
+   <button type="button" data-pt="eraser" title="Eraser: rub over a line to remove it">Eraser</button>
+   <button type="button" id="padUndo" title="Undo">↶ Undo</button>
+   <button type="button" id="padClear" title="Clear the pad">Clear</button>
+   <button type="button" id="padTall" title="Make the pad taller">⇕ Taller</button>
+   <button type="button" id="padSave" title="Save the pad as a picture to paste into OneNote">Save picture</button>
+  </div></div>
+ <div class="pad-box"><canvas id="padCv" height="360"></canvas></div>
+ <p class="pad-note">Write with your stylus. Once the stylus has been used, fingers scroll the page instead of drawing.</p>
+</section>
+</div>
+<script>window.VANESSA_HINTS=["Hint: a curly arrow always starts at a lone pair or a bond, never at an atom.", "Hint: nucleophiles have a lone pair to donate; electrophiles are electron-deficient.", "Hint: in nucleophilic addition the C=O π bond breaks and the electrons move onto oxygen."];</script>
+<!-- ===== Vanessa the Vanadium Chameleon (drop-in component, v1) ===== -->
+<style>
+.vn{position:fixed;right:14px;bottom:14px;z-index:50;width:220px;font-family:Calibri,Carlito,Arial,sans-serif;color:#1B1F3B;pointer-events:none}
+.vn *{box-sizing:border-box}
+.vn-card{pointer-events:auto;position:relative;background:#FFFFFF;border:2px solid #D9DEEC;border-radius:16px;padding:6px 8px 8px;box-shadow:0 6px 18px rgba(20,24,50,.18)}
+.vn-card svg{display:block;width:100%;height:auto;overflow:visible}
+.vn-tag{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;margin-top:2px}
+.vn-tag b{font-family:Cambria,Caladea,Georgia,serif;font-size:16px}
+.vn-ox{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--vl);color:#1B1F3B;transition:background .8s}
+.vn-ox sub,.vn-ox sup{font-size:.72em}
+.vn-x{pointer-events:auto;position:absolute;top:4px;right:6px;width:24px;height:24px;border:none;border-radius:50%;background:#EEF1F8;color:#1B1F3B;font:700 15px/24px Calibri,Arial,sans-serif;cursor:pointer;padding:0}
+.vn-bub{pointer-events:auto;position:relative;background:#FFFFFF;color:#1B1F3B;border:2px solid var(--vc);border-radius:14px;padding:8px 11px;margin-bottom:10px;font-size:15px;line-height:1.35;box-shadow:0 4px 12px rgba(20,24,50,.15);opacity:0;transform:translateY(6px) scale(.96);transition:opacity .25s,transform .25s,border-color .8s}
+.vn-bub.on{opacity:1;transform:none}
+.vn-bub::after{content:"";position:absolute;bottom:-9px;right:46px;width:14px;height:14px;background:#FFFFFF;border-right:2px solid var(--vc);border-bottom:2px solid var(--vc);transform:rotate(45deg);transition:border-color .8s}
+.vn-bub sub,.vn-bub sup{font-size:.72em}
+.vn-bub.hint{border-width:3px}
+.vn-bub .vn-hrow{display:flex;justify-content:flex-end}
+.vn-bub button{font:inherit;font-weight:700;margin-top:6px;border:none;border-radius:8px;padding:5px 10px;background:var(--vc);color:#FFFFFF;cursor:pointer}
+.vn-mini{position:fixed;right:14px;bottom:14px;z-index:50;width:58px;height:58px;border-radius:50%;border:3px solid #FFFFFF;background:var(--vc);box-shadow:0 4px 12px rgba(20,24,50,.25);cursor:pointer;padding:0;transition:background .8s}
+.vn-mini svg{width:100%;height:100%}
+.vn-hide{display:none!important}
+.vn .vfill{fill:var(--vc);transition:fill .9s}
+.vn .vdark{stroke:var(--vd);transition:stroke .9s}
+.vn .vdfill{fill:var(--vd);transition:fill .9s}
+.vn .vlight{stroke:var(--vl);transition:stroke .9s}
+.vn .vstroke{stroke:var(--vc);transition:stroke .9s}
+#vn-bodyg{transform-box:fill-box;transform-origin:50% 100%;animation:vn-breathe 3.2s ease-in-out infinite}
+#vn-tail{transform-origin:72px 120px;animation:vn-tail 4s ease-in-out infinite}
+#vn-head{transform-origin:150px 112px;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+#vn-headbob{transform-origin:150px 112px;animation:vn-bob 5s ease-in-out infinite}
+#vn-pupil{transition:transform .35s ease-out}
+#vn-lid{transform-box:fill-box;transform-origin:50% 0;transition:transform .35s}
+#vn-tng{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0)}
+#vn-mouth{transition:d .5s}
+#vn-blush{transition:opacity .6s}
+@keyframes vn-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.05)}}
+@keyframes vn-tail{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+@keyframes vn-bob{0%,100%{transform:rotate(0)}30%{transform:rotate(2.5deg)}70%{transform:rotate(-1.5deg)}}
+@media (max-width:780px){.vn{width:160px}.vn-bub{font-size:14px}body{padding-bottom:230px!important}}
+@media (prefers-reduced-motion:reduce){#vn-bodyg,#vn-tail,#vn-headbob{animation:none}}
+.vn-conf{position:fixed;inset:0;pointer-events:none;z-index:49;overflow:hidden}
+.vn-conf i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px}
+</style>
+
+<div class="vn" id="vn" aria-live="polite">
+ <div class="vn-bub" id="vn-bub"></div>
+ <div class="vn-card">
+  <button class="vn-x" id="vn-x" title="Shrink Vanessa" aria-label="Shrink Vanessa">–</button>
+  <svg viewBox="0 0 240 172" role="img" aria-label="Vanessa the vanadium chameleon">
+   <defs><clipPath id="vn-eyeclip"><circle cx="182" cy="99" r="10.5"/></clipPath></defs>
+   <g id="vn-fx"></g>
+   <path d="M8 156 Q120 146 232 154" stroke="#8B5E34" stroke-width="10" stroke-linecap="round" fill="none"/>
+   <path d="M196 152 q10 -16 26 -12 q-8 14 -26 12z" fill="#6BA34A"/>
+   <g id="vn-all">
+    <g id="vn-tail"><path class="vstroke" d="M72 122 C44 126 30 150 46 162 C60 171 76 154 63 147 C56 143 52 152 57 155" stroke-width="12" stroke-linecap="round" fill="none"/></g>
+    <path class="vdark" d="M90 136 L82 152" stroke-width="8" stroke-linecap="round"/>
+    <path class="vdark" d="M138 137 L146 152" stroke-width="8" stroke-linecap="round"/>
+    <g id="vn-bodyg">
+     <ellipse class="vfill" cx="112" cy="116" rx="46" ry="28"/>
+     <path class="vlight" d="M74 124 Q112 148 152 126" stroke-width="6" stroke-linecap="round" fill="none"/>
+     <g class="vdfill" opacity=".45"><circle cx="98" cy="106" r="4.5"/><circle cx="117" cy="100" r="3.5"/><circle cx="131" cy="112" r="4.5"/><circle cx="92" cy="121" r="3"/><circle cx="112" cy="118" r="3"/></g>
+     <path class="vdfill" d="M69.4 108.5 L65.6 100.4 L74.6 101.7ZM74.6 101.7 L73.1 90.8 L83.0 95.9ZM83.0 95.9 L84.8 84.8 L93.9 91.8ZM93.9 91.8 L98.4 81.1 L106.3 89.7ZM106.3 89.7 L112.8 80.0 L119.2 89.8ZM119.2 89.8 L127.2 81.4 L131.4 92.2ZM131.4 92.2 L139.8 87.2 L142.1 96.5Z" stroke-linejoin="round"/>
+    </g>
+    <g id="vn-head"><g id="vn-headbob">
+     <path class="vfill" d="M144 98 Q158 74 186 79 Q207 86 215 106 Q217 119 204 125 Q180 133 150 127 Q138 112 144 98Z"/>
+     <path class="vdark" d="M145.5 96 Q158 75 186 80" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+     <circle class="vfill vdark" cx="182" cy="99" r="14.5" stroke-width="2"/>
+     <circle cx="182" cy="99" r="10.5" fill="#FFFFFF"/>
+     <g id="vn-pupil"><circle cx="182" cy="99" r="5.2" fill="#1B1F3B"/><circle cx="184" cy="97" r="1.7" fill="#FFFFFF"/></g>
+     <g clip-path="url(#vn-eyeclip)"><rect id="vn-lid" class="vfill" x="170" y="88" width="24" height="23"/></g>
+     <ellipse id="vn-blush" cx="198" cy="116" rx="5.5" ry="3.2" fill="#F29BB2" opacity="0"/>
+     <path id="vn-mouth" d="M180 121 Q196 128 211 116" stroke="#1B1F3B" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+     <ellipse id="vn-mo" cx="210.5" cy="116.8" rx="3.6" ry="2.8" fill="#1B1F3B" opacity="0"/>
+     <g id="vn-e2" opacity="0" style="transform-box:fill-box;transform-origin:50% 50%"><circle cx="213" cy="117" r="8" fill="#2E86AB"/><text x="213" y="121" font-size="10" text-anchor="middle" fill="#FFFFFF" font-weight="bold" font-family="Calibri,Arial,sans-serif">e⁻</text></g>
+     <g id="vn-tng"><path d="M211 116 L236 100" stroke="#E06C93" stroke-width="3.5" stroke-linecap="round"/><circle cx="236" cy="100" r="5" fill="#E06C93"/></g>
+    </g></g>
+   </g>
+   <g id="vn-e" opacity="0"><circle cx="236" cy="100" r="9" fill="#2E86AB"/><text x="236" y="104" font-size="11" text-anchor="middle" fill="#FFFFFF" font-weight="bold" font-family="Calibri,Arial,sans-serif">e⁻</text></g>
+  </svg>
+  <div class="vn-tag"><b>Vanessa</b><span class="vn-ox" id="vn-ox"></span></div>
+ </div>
+</div>
+<button class="vn-mini vn-hide" id="vn-mini" title="Show Vanessa" aria-label="Show Vanessa"><svg viewBox="0 0 60 60"><circle cx="34" cy="28" r="11" fill="#FFFFFF"/><circle cx="35" cy="28" r="5" fill="#1B1F3B"/><path d="M20 42 Q32 48 44 40" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button>
+
+<script>
+/* Optional: set window.VANESSA_HINTS=[...] before this block for topic hints. Hints stay on screen until the pupil clicks Got it, answers again (her next reaction replaces it) or moves on (score(...,true) or reset). Vanessa API: Vanessa.score(got, possible) (kept for compatibility; colour now follows right/wrong) · .right(firstTime) · .wrong() · .finish(got, total) · .reset() · .say(html) */
+window.Vanessa=(function(){
+var B=[
+ {min:0, c:'#EDB91E',d:'#A87F0C',l:'#FBE7A1',ion:'VO<sub>2</sub><sup>+</sup>',ox:'+5',col:'yellow'},
+ {min:40,c:'#4A90D9',d:'#235E9E',l:'#C6DDF5',ion:'VO<sup>2+</sup>',ox:'+4',col:'blue'},
+ {min:65,c:'#3FAE6A',d:'#1E7A44',l:'#C3E8D0',ion:'V<sup>3+</sup>',ox:'+3',col:'green'},
+ {min:85,c:'#8E6CD9',d:'#5B3FA8',l:'#DCD0F6',ion:'V<sup>2+</sup>',ox:'+2',col:'purple'}];
+var LOOK={0:{lid:.18,tilt:-6,blush:0,m:'M182 122 Q196 125.5 209 118'},1:{lid:.12,tilt:-1,blush:.25,m:'M180 121 Q196 128 211 116'},2:{lid:0,tilt:2,blush:.5,m:'M179 120 Q196 132 212 115'},3:{lid:0,tilt:5,blush:.8,m:'M178 119 Q196 136 213 113'},fresh:{lid:0,tilt:0,blush:.2,m:'M180 121 Q196 128 211 116'}};
+var RIGHT=['Electron caught!','Spot on. One more electron for me.','Lovely. That’s exactly what you’d see.','Yes! I can feel myself being reduced.','Nailed it.'];
+var LATE=['Got there. That’s the one to remember.','Yes, that’s it. Worth a second look at the notes.','There it is. Second look did it.'];
+var WRONG=['Hmm, not quite. Have another look.','Not that one. It catches lots of people out.','Close. Take it one step at a time.','No worries. Rule that one out and try again.'];
+var HINT=(window.VANESSA_HINTS&&window.VANESSA_HINTS.length)?window.VANESSA_HINTS:['Hint: read the question again and underline the key word.','Hint: look back at the slide for this round in your notes.','Hint: rule out the answers you know are wrong first.'];
+var FIN={0:['That was a tough set, and that’s fine. Even vanadium needs zinc and a bit of time. Have another go and feed me some more electrons.'],
+ 1:['Good progress. Revisit the rounds in the table and try again. I’m still hungry for electrons!'],
+ 2:['Really solid work. Just a few slips to tidy up next time.'],
+ 3:['Brilliant work! I’m stuffed with electrons. You really know your stuff.']};
+var $=function(i){return document.getElementById(i);};
+var root=$('vn'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var band=0,pct=null,started=false,wrongRun=0,hintI=0,bubT=0,rightN=0,locked=false;
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function bandOf(p){var b=0;B.forEach(function(x,i){if(p>=x.min)b=i;});return b;}
+function paint(){var x=B[band],s=document.documentElement.style;[root,$('vn-mini')].forEach(function(el){el.style.setProperty('--vc',x.c);el.style.setProperty('--vd',x.d);el.style.setProperty('--vl',x.l);});
+ $('vn-ox').innerHTML=x.ion+' · '+x.ox;$('vn-ox').title='Vanadium '+x.ox+', '+x.col;face(started?band:'fresh');}
+function face(k){var L=LOOK[k];$('vn-lid').style.transform='scaleY('+L.lid+')';$('vn-head').style.transform='rotate('+L.tilt+'deg)';$('vn-blush').setAttribute('opacity',L.blush);$('vn-mouth').setAttribute('d',L.m);$('vn-mouth').style.d='path("'+L.m+'")';}
+function say(h,ms,sticky,hint){var b=$('vn-bub');b.innerHTML=h+(hint?'<div class="vn-hrow"><button type="button" id="vn-gotit">Got it ✓</button></div>':'');b.classList.toggle('hint',!!hint);b.classList.add('on');clearTimeout(bubT);if(hint){$('vn-gotit').onclick=function(){b.classList.remove('on','hint');};}if(!sticky)bubT=setTimeout(function(){b.classList.remove('on');},ms||4200);}
+function anim(el,frames,opt){if(reduceMotion||!el.animate)return {finished:Promise.resolve()};var x=el.animate(frames,opt);return {finished:x.finished.then(null,function(){})};}
+/* idle life: blinking and looking around */
+function blink(){var lid=$('vn-lid'),cur=lid.style.transform||'scaleY(0)';anim(lid,[{transform:cur},{transform:'scaleY(1)'},{transform:cur}],{duration:180,easing:'ease-in-out'});setTimeout(blink,2200+Math.random()*4200);}
+function look(){if(!locked){var a=(band===0&&started)?Math.PI*(.15+Math.random()*.7):Math.random()*Math.PI*2,r=Math.random()*3.6;$('vn-pupil').style.transform='translate('+(Math.cos(a)*r).toFixed(1)+'px,'+(Math.sin(a)*r).toFixed(1)+'px)';}setTimeout(look,1300+Math.random()*2200);}
+function lookAt(x,y){$('vn-pupil').style.transform='translate('+x+'px,'+y+'px)';}
+function hop(n,h){anim($('vn-all'),[{transform:'translateY(0)'},{transform:'translateY(-'+(h||9)+'px)',offset:.4},{transform:'translateY(0)',offset:.75},{transform:'translateY(-2px)',offset:.88},{transform:'translateY(0)'}],{duration:520,iterations:n||1,easing:'ease-out'});}
+function ring(){var fx=$('vn-fx'),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx','130');c.setAttribute('cy','110');c.setAttribute('r','30');c.setAttribute('fill','none');c.setAttribute('stroke',B[band].c);c.setAttribute('stroke-width','5');c.style.transformOrigin='130px 110px';c.style.transformBox='view-box';fx.appendChild(c);
+ var a=anim(c,[{transform:'scale(.6)',opacity:.9},{transform:'scale(2.6)',opacity:0}],{duration:900,easing:'ease-out'});if(reduceMotion)c.remove();else a.finished.then(function(){c.remove();});}
+function catchE(){locked=true;lookAt(3.5,-1);var e=$('vn-e'),t=$('vn-tng');e.setAttribute('opacity','1');
+ if(reduceMotion){setTimeout(function(){e.setAttribute('opacity','0');locked=false;},500);return;}
+ anim(e,[{transform:'translate(10px,-70px) scale(.6)',opacity:0},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1.2)',fill:'forwards'}).finished.then(function(){
+  anim(t,[{transform:'scaleX(0)'},{transform:'scaleX(1)',offset:.35},{transform:'scaleX(1)',offset:.5},{transform:'scaleX(0)'}],{duration:520,easing:'ease-in-out'});
+  anim(e,[{transform:'translate(0,0) scale(1)'},{transform:'translate(0,0) scale(1)',offset:.5},{transform:'translate(-25px,16px) scale(.2)',opacity:0}],{duration:520,easing:'ease-in',fill:'forwards'}).finished.then(function(){e.setAttribute('opacity','0');try{e.getAnimations().forEach(function(x){x.cancel();});}catch(_){}locked=false;hop(1,7);});});}
+function loseE(){var e=$('vn-e2'),mo=$('vn-mo');if(reduceMotion)return;e.setAttribute('opacity','1');mo.setAttribute('opacity','1');
+ setTimeout(function(){mo.setAttribute('opacity','0');},550);
+ anim(e,[{transform:'translate(0,0) scale(.15)',opacity:1},{transform:'translate(10px,-3px) scale(.9)',opacity:1,offset:.28},{transform:'translate(26px,-34px) scale(.85)',opacity:.9,offset:.65},{transform:'translate(34px,-70px) scale(.7)',opacity:0}],{duration:1500,easing:'ease-out',fill:'forwards'}).finished.then(function(){e.setAttribute('opacity','0');try{e.getAnimations().forEach(function(x){x.cancel();});}catch(_){}});}
+function ponder(){locked=true;lookAt(-2,-3.5);var h=$('vn-head'),base=h.style.transform||'rotate(0deg)';
+ anim(h,[{transform:base},{transform:'rotate(-13deg)',offset:.3},{transform:'rotate(-9deg)',offset:.65},{transform:base}],{duration:1500,easing:'ease-in-out'}).finished.then(function(){locked=false;});
+ var lid=$('vn-lid'),cur=lid.style.transform||'scaleY(0)';anim(lid,[{transform:cur},{transform:'scaleY(1)',offset:.35},{transform:'scaleY(1)',offset:.55},{transform:cur}],{duration:700,delay:250});}
+function confetti(){if(reduceMotion)return;var box=document.createElement('div');box.className='vn-conf';document.body.appendChild(box);
+ for(var i=0;i<90;i++){var c=document.createElement('i'),x=Math.random()*100,dx=(Math.random()-.5)*30;c.style.left=x+'vw';c.style.background=B[i%4].c;box.appendChild(c);
+  c.animate([{transform:'translate(0,0) rotate(0)'},{transform:'translate('+dx+'vw,'+(105+Math.random()*10)+'vh) rotate('+(360+Math.random()*720)+'deg)'}],{duration:2200+Math.random()*1800,delay:Math.random()*700,easing:'cubic-bezier(.25,.6,.45,1)',fill:'forwards'});}
+ setTimeout(function(){box.remove();},5000);}
+function colourParade(){/* runs through the whole reduction series once */if(reduceMotion)return;var keep=band,i=0;(function step(){var k=band;band=i;paint();band=k;ring();i++;if(i<=3)setTimeout(step,450);else paint();})();}
+/* ---------- public ----------
+   One right answer = one electron gained = down one oxidation state (+5 → +2).
+   One wrong answer = one electron lost = up one oxidation state. */
+function st(){return B[band].ion+' ('+B[band].ox+')';}
+function score(got,possible,quiet){pct=possible?got/possible*100:null;if(quiet){clearTimeout(bubT);$('vn-bub').classList.remove('on','hint');}}
+function right(first){if(first===false){say(pick(LATE));hop(1,5);return;}started=true;wrongRun=0;rightN++;var from=st();catchE();
+ setTimeout(function(){if(band<3){band++;paint();ring();say('Electron eaten! Reduced from '+from+' to '+st()+'.',4500);}
+  else{face(band);say(pick(['Already V<sup>2+</sup>, as reduced as I get. Keep it up!','Yum. Still purple V<sup>2+</sup>. Stay there!']));}},reduceMotion?0:950);}
+function wrong(){started=true;wrongRun++;var from=st();ponder();if(band>0)loseE();
+ setTimeout(function(){if(band>0){band--;paint();}else face(band);
+  if(wrongRun>=2){say((from!==st()?'Oxidised to '+st()+'. ':'')+HINT[hintI%HINT.length],0,true,true);hintI++;}
+  else if(from!==st())say('Oops, I’ve lost an electron. Oxidised from '+from+' to '+st()+'. Win it back!');
+  else say('Not that one. I’m already at +5, so have another look.');},reduceMotion?0:450);}
+function finish(got,total,againFn){var p=total?got/total*100:0,pb=bandOf(p);pct=p;started=true;
+ var h=pick(FIN[pb])+(againFn?'<br><button type="button" id="vn-again">'+(pb===3?'Play again':'Have another go')+'</button>':'');
+ setTimeout(function(){say(h,0,true);var b=$('vn-again');if(b)b.onclick=function(){$('vn-bub').classList.remove('on');againFn();};},1100);
+ if(pb===3){colourParade();setTimeout(function(){confetti();hop(3,14);},1900);}
+ else if(pb===2){ring();hop(2,10);}
+ else if(pb===1){hop(1,7);}
+ else{var lid=$('vn-lid'),cur=lid.style.transform||'scaleY(0)';anim(lid,[{transform:cur},{transform:'scaleY(1)',offset:.4},{transform:'scaleY(1)',offset:.6},{transform:cur}],{duration:1100,delay:400});}}
+function setState(n){band=Math.max(0,Math.min(3,n));started=true;paint();}
+function reset(){band=0;pct=null;started=false;wrongRun=0;rightN=0;paint();say('Fresh start! I’m back to yellow VO<sub>2</sub><sup>+</sup> (+5). Feed me electrons to reduce me.');}
+$('vn-x').onclick=function(){root.classList.add('vn-hide');$('vn-mini').classList.remove('vn-hide');};
+$('vn-mini').onclick=function(){root.classList.remove('vn-hide');$('vn-mini').classList.add('vn-hide');hop(1,8);};
+paint();blink();look();
+setTimeout(function(){say('Hi, I’m Vanessa, the vanadium chameleon. Each right answer feeds me an electron and reduces me one oxidation state, from yellow +5 to purple +2. Wrong answers oxidise me back up.',7000);hop(1,8);},700);
+return {setState:setState,score:score,right:right,wrong:wrong,finish:finish,reset:reset,say:say};
+})();
+</script>
+<!-- ===== end Vanessa ===== -->
+<script>
+document.getElementById('theme').onclick=function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=d?'light':'dark';};
+/* ===== Results sending (Microsoft Form, school sign-in; no pupil data stored here) ===== */
+var RESULTS={form:'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=5m8jzfatG0i-zfN_1xhlWAHZpTqe8MJKndlJr0KQrlxUNUhNVTdRVUk3Q1dJMUxUV1VCUEQ1MEJRVC4u',f:{"act": "r725ba2cf7e4e4372b40312d1227016e6", "score": "r81453d0887eb4eaea5cddc8ff98fa5cb", "outof": "ra2ea202096134210bacfe266e7559e40", "attempt": "r07c03d7334c94849b1dfbab5d8b43667", "mins": "r63d63209487b4f1497d0bef0d331cab9", "answers": "rd3399eefcb6b43658e34688bae81681d", "check": "re31811e9ff174aa0a9a5e6f8193ee9b6"},salt:'AUMSchem',
+ actP:'26.01 Test Tube Lab Predict',actD:'26.02 Ion Detective'};
+function rsAttempt(act){var k='chem-attempts-'+act,n=0;try{n=parseInt(localStorage.getItem(k)||'0',10)||0;n++;localStorage.setItem(k,String(n));}catch(e){window._rsN=window._rsN||{};n=window._rsN[act]=(window._rsN[act]||0)+1;}return n||1;}
+function rsCheck(s){s=(s+new Array(401).join('~')).slice(0,400);var t=0;for(var i=0;i<s.length;i++)t+=s.charCodeAt(i)*(i+1);return t%9973;}
+function rsURL(act,parts,att,start){var got=0,n=parts.length;parts.forEach(function(p){if(p[1])got++;});
+  var a=parts.map(function(p){return p[0]+'='+(p[1]?1:0);}).join(';'),mins=Math.max(1,Math.round((Date.now()-start)/60000));
+  var chk=rsCheck(act+'|'+got+'|'+n+'|'+att+'|'+a+'|'+RESULTS.salt);
+  var q=[['act',act],['score',got],['outof',n],['attempt',att],['mins',mins],['answers',a],['check',chk]]
+    .map(function(p){return RESULTS.f[p[0]]+'='+encodeURIComponent(String(p[1]));}).join('&');
+  return RESULTS.form+'&'+q;}
+function rsSend(url,msgId){var w=null;try{w=window.open(url,'_blank','noopener');}catch(e){}
+  document.getElementById(msgId).innerHTML='<b>The results form has opened in a new tab.</b> Check you are signed in with your school account, then press <b>Submit</b> there.'+
+    '<br>No tab? <a href="'+url+'" target="_blank" rel="noopener">Open the results form</a>.';}
+function rsBox(btnId,msgId){return '<div class="row" style="margin-top:12px"><button class="primary" id="'+btnId+'">Send my results to Mr Miller</button></div><p class="note" id="'+msgId+'" style="margin-top:10px">Press <b>Send</b> so Mr Miller can see which slides to revisit. It opens a Microsoft Form with your results filled in; just press Submit.</p>';}
+window.QUIZ={"n": 4, "act": "111.01 Team Quiz R4 Mechanisms", "title": "Mechanisms", "qs": [{"type": "arrows", "marks": 2, "q": "Nucleophilic addition, step 1: the cyanide ion attacks ethanal. Draw the curly arrows.", "vb": "250 70 270 320", "cen": [330, 260], "draw": "<text class=\"atom \" x=\"400\" y=\"110\">O</text><text class=\"atom \" x=\"400\" y=\"200\">C</text><text class=\"atom e\" x=\"350\" y=\"200\">H₃C</text><text class=\"atom \" x=\"460\" y=\"200\">H</text><line x1=\"395\" y1=\"124\" x2=\"395\" y2=\"186\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"405\" y1=\"124\" x2=\"405\" y2=\"186\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"354\" y1=\"200\" x2=\"388\" y2=\"200\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"412\" y1=\"200\" x2=\"448\" y2=\"200\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><circle cx=\"379\" cy=\"105\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"379\" cy=\"115\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"395\" cy=\"91\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"405\" cy=\"91\" r=\"2.8\" fill=\"#1B1F3B\"/><text class=\"atom s sm\" x=\"416\" y=\"88\">δ−</text><text class=\"atom e sm\" x=\"388\" y=\"228\">δ+</text><text class=\"atom \" x=\"400\" y=\"330\">C</text><line x1=\"412\" y1=\"324\" x2=\"460\" y2=\"324\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"412\" y1=\"330\" x2=\"460\" y2=\"330\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"412\" y1=\"336\" x2=\"460\" y2=\"336\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><text class=\"atom \" x=\"472\" y=\"330\">N</text><circle cx=\"395\" cy=\"311\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"405\" cy=\"311\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"491\" cy=\"325\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"491\" cy=\"335\" r=\"2.8\" fill=\"#1B1F3B\"/><text class=\"atom sm\" x=\"379\" y=\"318\">−</text><text class=\"cap\" x=\"318\" y=\"168\">ethanal</text><text class=\"cap\" x=\"436\" y=\"370\">cyanide ion</text>", "src": [{"id": "lpCN", "x": 400, "y": 311}, {"id": "lpN", "x": 491, "y": 330}, {"id": "lpO1", "x": 379, "y": 110}, {"id": "lpO2", "x": 400, "y": 91}, {"id": "bCO", "x": 400, "y": 155, "w": 24, "h": 56}, {"id": "bCMe", "x": 371, "y": 200, "w": 30, "h": 18}, {"id": "bCH", "x": 430, "y": 200, "w": 32, "h": 18}, {"id": "bCN", "x": 436, "y": 330, "w": 44, "h": 22}], "tg": [{"id": "Cc", "x": 400, "y": 200}, {"id": "O", "x": 400, "y": 110}, {"id": "CMe", "x": 341, "y": 200}, {"id": "H", "x": 460, "y": 200}, {"id": "Ccn", "x": 400, "y": 332}, {"id": "N", "x": 472, "y": 330}], "ok": [{"f": ["lpCN"], "t": "Cc"}, {"f": ["bCO"], "t": "O"}], "why": "The lone pair on the <b>carbon</b> of :CN⁻ attacks the δ+ carbonyl carbon. The C=O π bond breaks and its electrons move onto O. One mark for each correct arrow; each extra arrow loses a mark."}, {"type": "arrows", "marks": 2, "q": "Step 2: the intermediate reacts with HCN. Draw the curly arrows.", "vb": "300 60 430 315", "cen": [450, 210], "draw": "<text class=\"atom \" x=\"400\" y=\"140\">O</text><text class=\"atom \" x=\"400\" y=\"230\">C</text><text class=\"atom e\" x=\"350\" y=\"230\">H₃C</text><text class=\"atom \" x=\"460\" y=\"230\">H</text><line x1=\"400\" y1=\"154\" x2=\"400\" y2=\"216\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"354\" y1=\"230\" x2=\"388\" y2=\"230\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"412\" y1=\"230\" x2=\"448\" y2=\"230\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"400\" y1=\"244\" x2=\"400\" y2=\"298\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><text class=\"atom \" x=\"400\" y=\"312\">C</text><text class=\"atom s\" x=\"409\" y=\"312\">N</text><circle cx=\"379\" cy=\"135\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"379\" cy=\"145\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"421\" cy=\"135\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"421\" cy=\"145\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"395\" cy=\"119\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"405\" cy=\"119\" r=\"2.8\" fill=\"#1B1F3B\"/><text class=\"atom s sm\" x=\"430\" y=\"121\">−</text><text class=\"atom \" x=\"540\" y=\"130\">H</text><line x1=\"552\" y1=\"130\" x2=\"608\" y2=\"130\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><text class=\"atom \" x=\"620\" y=\"130\">C</text><line x1=\"632\" y1=\"124\" x2=\"668\" y2=\"124\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"632\" y1=\"130\" x2=\"668\" y2=\"130\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><line x1=\"632\" y1=\"136\" x2=\"668\" y2=\"136\" stroke=\"#1B1F3B\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><text class=\"atom \" x=\"680\" y=\"130\">N</text><circle cx=\"699\" cy=\"125\" r=\"2.8\" fill=\"#1B1F3B\"/><circle cx=\"699\" cy=\"135\" r=\"2.8\" fill=\"#1B1F3B\"/><text class=\"cap\" x=\"400\" y=\"352\">alkoxide intermediate</text><text class=\"cap\" x=\"610\" y=\"172\">hydrogen cyanide</text>", "src": [{"id": "lpO1", "x": 379, "y": 140}, {"id": "lpO2", "x": 421, "y": 140}, {"id": "lpO3", "x": 400, "y": 119}, {"id": "lpNh", "x": 699, "y": 130}, {"id": "bOC", "x": 400, "y": 185, "w": 22, "h": 56}, {"id": "bCMe", "x": 371, "y": 230, "w": 30, "h": 18}, {"id": "bCH", "x": 430, "y": 230, "w": 32, "h": 18}, {"id": "bCCN", "x": 400, "y": 271, "w": 22, "h": 48}, {"id": "bHC", "x": 580, "y": 130, "w": 50, "h": 20}, {"id": "bCNh", "x": 650, "y": 130, "w": 32, "h": 24}], "tg": [{"id": "C", "x": 400, "y": 230}, {"id": "O", "x": 400, "y": 140}, {"id": "CMe", "x": 341, "y": 230}, {"id": "Hc", "x": 460, "y": 230}, {"id": "Ccn", "x": 400, "y": 312}, {"id": "Hh", "x": 540, "y": 130}, {"id": "Ch", "x": 620, "y": 130}, {"id": "Nh", "x": 680, "y": 130}], "ok": [{"f": ["lpO2", "lpO1", "lpO3"], "t": "Hh"}, {"f": ["bHC"], "t": "Ch"}], "why": "A lone pair on O⁻ forms a bond to the H of HCN, and the H–C bond electrons move onto carbon to re-form CN⁻. The product is <b>2-hydroxypropanenitrile</b>."}, {"type": "sort", "marks": 2, "q": "Sort these species: do they act as a nucleophile or as an electrophile?", "bins": ["Nucleophile", "Electrophile"], "items": [["NH₃", 0], ["CN⁻", 0], ["OH⁻", 0], ["H₂O", 0], ["NO₂⁺", 1], ["CH₃CO⁺", 1], ["H⁺", 1], ["Br₂ (with an alkene)", 1]], "why": "Nucleophiles donate a lone pair: NH₃, CN⁻, OH⁻, H₂O. Electrophiles accept a pair: NO₂⁺ (nitration), CH₃CO⁺ (Friedel–Crafts acylation), H⁺, and Br₂, which is polarised by the C=C. All eight = 2 marks, 4 to 7 = 1 mark."}, {"type": "match", "marks": 2, "q": "Match each reaction to its mechanism.", "left": ["CH₃CH₂Br + NaOH(aq) → CH₃CH₂OH", "CH₂=CH₂ + HBr → CH₃CH₂Br", "C₆H₆ + CH₃COCl (AlCl₃) → C₆H₅COCH₃", "CH₃COCH₃ + HCN (KCN) → (CH₃)₂C(OH)CN", "CH₃COCl + NH₃ → CH₃CONH₂"], "right": ["nucleophilic substitution", "electrophilic addition", "electrophilic substitution", "nucleophilic addition", "nucleophilic addition–elimination"], "bank": ["free-radical substitution", "elimination"], "why": "All five = 2 marks, 3 or 4 = 1 mark. Acyl chlorides react by addition–elimination because Cl⁻ is lost after the nucleophile adds."}, {"type": "order", "marks": 2, "q": "Put the steps of the reaction between ethanoyl chloride and methanol in order.", "items": ["The lone pair on the O of methanol attacks the δ+ carbonyl carbon", "The C=O π bond breaks and the electrons move onto oxygen", "The C=O bond re-forms and Cl⁻ is eliminated", "Cl⁻ removes H⁺ from the positively charged oxygen, giving methyl ethanoate and HCl"], "top": "First", "bottom": "Last", "why": "Addition (nucleophile attacks, C=O breaks), then elimination (C=O re-forms, Cl⁻ leaves), then loss of H⁺. All right = 2 marks, 2 in the right place = 1 mark."}, {"type": "error", "marks": 1, "q": "A student described the mechanism of bromoethane with hydroxide ions. <b>Click the line</b> with the mistake.", "lines": ["OH⁻ acts as a nucleophile, because it has a lone pair of electrons.", "The C–Br bond is polar: C is δ+ and Br is δ−.", "The curly arrow starts at the H of OH⁻ and goes to the δ+ carbon.", "The C–Br bond breaks heterolytically and both electrons go to Br, forming Br⁻."], "a": 2, "why": "Line 3: the arrow must start from a <b>lone pair on the oxygen</b> of OH⁻, not from the H."}, {"type": "ar", "marks": 1, "assertion": "Propanone reacts with KCN followed by dilute acid to give a racemic mixture.", "reason": "The carbonyl group is planar, so the nucleophile can attack from either side with equal probability.", "a": 3, "why": "The reason is true, but the assertion is false. The product, 2-hydroxy-2-methylpropanenitrile, has <b>two CH₃ groups</b> on that carbon, so it is not chiral. Aldehydes (other than methanal) and unsymmetrical ketones do give racemic mixtures."}]};
+/* ===== Vanessa quiz engine: team quiz rounds (question types: mcq, gap, match, label, sort, order, num, spot, tiles, error, ar, arrows) ===== */
+(function(){
+var QZ=window.QUIZ,QS=QZ.qs,N=QS.length,TOTAL=QS.reduce(function(a,q){return a+q.marks;},0);
+var $=function(i){return document.getElementById(i);};
+var cur=0,res=QS.map(function(){return null;}),team='',startT=Date.now(),att=0,st=null,locked=false;
+var AR=['Both are true, and the reason explains the assertion','Both are true, but the reason does not explain the assertion','The assertion is true, but the reason is false','The assertion is false, but the reason is true','Both are false'];
+var KIND={mcq:'Multiple choice',gap:'Drag in the missing words',match:'Matching pairs',label:'Label the diagram',sort:'Sort into boxes',order:'Put in order',num:'Calculation',spot:'Click the spot',tiles:'Build the name',error:'Spot the error',ar:'Assertion and reason',arrows:'Curly arrows'};
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function partial(c,n,m){return c===n?m:Math.floor(c/n*m);}
+function got(){return res.reduce(function(a,r){return a+(r?r.got:0);},0);}
+function done(){return res.reduce(function(a,r,i){return a+(r?QS[i].marks:0);},0);}
+function upd(){$('score').textContent=got()+' / '+TOTAL;Vanessa.score(got(),done()||0,true);}
+
+/* ---------- start screen ---------- */
+try{team=localStorage.getItem('chem-teamquiz-team')||'';}catch(e){}
+$('teamIn').value=team;
+$('go').onclick=function(){var t=$('teamIn').value.trim();if(!t){$('teamMsg').textContent='Type your team code name first (no real names).';$('teamIn').focus();return;}
+ team=t.slice(0,30);try{localStorage.setItem('chem-teamquiz-team',team);}catch(e){}
+ $('teamChip').textContent='Team: '+team;$('teamChip').classList.remove('hidden');$('start').classList.add('hidden');$('quiz').classList.remove('hidden');startT=Date.now();show();};
+$('teamIn').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click();});
+
+/* ---------- chips: tap to pick up, tap a box to drop; or drag ---------- */
+var picked=null;
+function chip(txt,val){var b=document.createElement('button');b.type='button';b.className='chipq';b.innerHTML=txt;b.dataset.v=val;return b;}
+function selectChip(c){if(picked)picked.classList.remove('sel');picked=(picked===c)?null:c;if(picked)picked.classList.add('sel');}
+function dropInto(c,drop){if(!drop||locked)return;
+ if(drop.dataset.drop==='slot'){var old=drop.querySelector('.chipq');if(old&&old!==c)$('bank').appendChild(old);drop.appendChild(c);}
+ else drop.appendChild(c);
+ c.classList.remove('sel');picked=null;}
+function wireChips(root){
+ root.addEventListener('pointerdown',function(e){var c=e.target.closest('.chipq');if(!c||locked)return;
+  var sx=e.clientX,sy=e.clientY,ghost=null,moved=false;
+  function mv(ev){if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>7){moved=true;ghost=c.cloneNode(true);ghost.classList.add('ghost');document.body.appendChild(ghost);c.classList.add('lift');}
+   if(ghost){ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';ev.preventDefault();}}
+  function up(ev){document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);
+   if(moved){ghost.remove();c.classList.remove('lift');var el=document.elementFromPoint(ev.clientX,ev.clientY),d=el&&el.closest('[data-drop]');if(d)dropInto(c,d);}
+   else selectChip(c);}
+  document.addEventListener('pointermove',mv,{passive:false});document.addEventListener('pointerup',up);});
+ root.addEventListener('click',function(e){if(e.target.closest('.chipq'))return;var d=e.target.closest('[data-drop]');if(d&&picked)dropInto(picked,d);});
+}
+function bankHTML(vals){return '<div class="bank" id="bank" data-drop="bank"></div>';}
+function fillBank(vals){var bk=$('bank');shuffle(vals).forEach(function(v){bk.appendChild(chip(v,v));});}
+
+/* ---------- renderers ---------- */
+var R={};
+R.mcq=function(q,box){var order=q.noShuffle?q.opts.map(function(_,i){return i;}):shuffle(q.opts.map(function(_,i){return i;}));
+ box.innerHTML='<div class="opts">'+order.map(function(i){return '<button type="button" class="opt" data-i="'+i+'">'+q.opts[i]+'</button>';}).join('')+'</div>';
+ var sel=null;box.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){if(locked)return;box.querySelectorAll('.opt').forEach(function(x){x.classList.remove('pick');});b.classList.add('pick');sel=+b.dataset.i;ready(true);};});
+ return {mark:function(){box.querySelectorAll('.opt').forEach(function(b){var i=+b.dataset.i;if(i===q.a)b.classList.add('right');else if(i===sel)b.classList.add('wrong');b.disabled=true;});return sel===q.a?q.marks:0;}};};
+R.ar=function(q,box){box.innerHTML='<div class="arbox"><p><b>Assertion:</b> '+q.assertion+'</p><p><b>Reason:</b> '+q.reason+'</p></div><div id="arO"></div>';
+ return R.mcq({opts:AR,a:q.a,marks:q.marks,noShuffle:true},$('arO'));};
+R.error=function(q,box){box.innerHTML=(q.data?'<p class="data">'+q.data+'</p>':'')+'<ol class="lines">'+q.lines.map(function(l,i){return '<li><button type="button" class="opt ln" data-i="'+i+'">'+l+'</button></li>';}).join('')+'</ol>';
+ var sel=null;box.querySelectorAll('.ln').forEach(function(b){b.onclick=function(){if(locked)return;box.querySelectorAll('.ln').forEach(function(x){x.classList.remove('pick');});b.classList.add('pick');sel=+b.dataset.i;ready(true);};});
+ return {mark:function(){box.querySelectorAll('.ln').forEach(function(b){var i=+b.dataset.i;if(i===q.a)b.classList.add('right');else if(i===sel)b.classList.add('wrong');b.disabled=true;});return sel===q.a?q.marks:0;}};};
+R.gap=function(q,box){var html=q.text.replace(/\{(\d+)\}/g,function(_,i){return '<span class="slot" data-drop="slot" data-i="'+i+'"></span>';});
+ box.innerHTML='<p class="gaptext">'+html+'</p>'+bankHTML();fillBank(q.a.concat(q.bank));wireChips(box);ready(true);
+ return {mark:function(){var c=0;box.querySelectorAll('.slot').forEach(function(s){var k=s.querySelector('.chipq'),ok=k&&k.dataset.v===q.a[+s.dataset.i];if(ok)c++;s.classList.add(ok?'ok':'bad');if(!ok)s.insertAdjacentHTML('beforeend','<span class="fix">'+q.a[+s.dataset.i]+'</span>');});return c*q.marks/q.a.length;}};};
+R.match=function(q,box){box.innerHTML='<table class="mt">'+q.left.map(function(l,i){return '<tr><td class="ml">'+l+'</td><td class="arrowc">→</td><td><span class="slot wide" data-drop="slot" data-i="'+i+'"></span></td></tr>';}).join('')+'</table>'+bankHTML();
+ fillBank(q.right.concat(q.bank));wireChips(box);ready(true);
+ return {mark:function(){var c=0;box.querySelectorAll('.slot').forEach(function(s){var k=s.querySelector('.chipq'),ok=k&&k.dataset.v===q.right[+s.dataset.i];if(ok)c++;s.classList.add(ok?'ok':'bad');if(!ok)s.insertAdjacentHTML('beforeend','<span class="fix">'+q.right[+s.dataset.i]+'</span>');});return partial(c,q.left.length,q.marks);}};};
+R.label=function(q,box){var W=q.vb[0],H=q.vb[1],sh=q.sh||34,vy=q.vy||0;
+ box.innerHTML='<div class="fig lbl">'+q.svg+q.slots.map(function(p,i){return '<span class="slot lslot" data-drop="slot" data-i="'+i+'" style="left:'+(p[0]/W*100)+'%;top:'+((p[1]-sh/2-vy)/H*100)+'%;width:'+(q.sw/W*100)+'%;min-height:'+(sh/H*100)+'%"></span>';}).join('')+'</div>'+bankHTML();
+ fillBank(q.a.concat(q.bank));wireChips(box);ready(true);
+ return {mark:function(){var c=0;box.querySelectorAll('.slot').forEach(function(s){var k=s.querySelector('.chipq'),ok=k&&k.dataset.v===q.a[+s.dataset.i];if(ok)c++;s.classList.add(ok?'ok':'bad');if(!ok)s.insertAdjacentHTML('beforeend','<span class="fix">'+q.a[+s.dataset.i]+'</span>');});return partial(c,q.a.length,q.marks);}};};
+R.sort=function(q,box){box.innerHTML='<div class="bins">'+q.bins.map(function(b,i){return '<div class="bin" data-drop="bin" data-b="'+i+'"><div class="binh">'+b+'</div></div>';}).join('')+'</div>'+bankHTML();
+ var bk=$('bank');shuffle(q.items.map(function(it,i){return i;})).forEach(function(i){bk.appendChild(chip(q.items[i][0],i));});wireChips(box);ready(true);
+ return {mark:function(){var c=0;box.querySelectorAll('.chipq').forEach(function(k){var it=q.items[+k.dataset.v],b=k.parentNode.dataset.b,ok=b!==undefined&&+b===it[1];if(ok)c++;k.classList.add(ok?'ok':'bad');if(!ok)k.insertAdjacentHTML('beforeend',' <span class="fixi">→ '+q.bins[it[1]]+'</span>');});return partial(c,q.items.length,q.marks);}};};
+R.order=function(q,box){var ord;do{ord=shuffle(q.items.map(function(_,i){return i;}));}while(ord.every(function(v,i){return v===i;}));
+ function draw(){$('olist').innerHTML=ord.map(function(v,i){return '<li class="oitem" data-k="'+i+'"><span class="onum">'+(i+1)+'</span><span class="otext">'+q.items[v]+'</span><span class="obtns"><button type="button" class="ob" data-d="-1" title="Move up" '+(i===0?'disabled':'')+'>▲</button><button type="button" class="ob" data-d="1" title="Move down" '+(i===ord.length-1?'disabled':'')+'>▼</button></span></li>';}).join('');}
+ box.innerHTML='<p class="oend">'+q.top+'</p><ol class="olist" id="olist"></ol><p class="oend">'+q.bottom+'</p>';draw();
+ box.addEventListener('click',function(e){var b=e.target.closest('.ob');if(!b||locked)return;var k=+b.closest('.oitem').dataset.k,d=+b.dataset.d,j=k+d;if(j<0||j>=ord.length)return;var t=ord[k];ord[k]=ord[j];ord[j]=t;draw();});
+ ready(true);
+ return {mark:function(){var c=0;box.querySelectorAll('.oitem').forEach(function(li,i){var ok=ord[i]===i;if(ok)c++;li.classList.add(ok?'ok':'bad');li.querySelector('.obtns').innerHTML=ok?'':'<span class="fixi">should be: '+q.items[i]+'</span>';});return partial(c,q.items.length,q.marks);}};};
+R.num=function(q,box){box.innerHTML=(q.data?'<p class="data">'+q.data+'</p>':'')+'<div class="row"><input id="numIn" type="text" inputmode="decimal" autocomplete="off" placeholder="Your answer"><span class="unit">'+(q.unit||'')+'</span></div><p class="note">Type a number only'+(q.unit?' (the unit is given)':'')+'. Use a minus sign if it is negative.</p>';
+ var inp=$('numIn');inp.addEventListener('input',function(){ready(inp.value.trim()!=='');});inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!$('lock').disabled)$('lock').click();});
+ return {mark:function(){var v=parseFloat(inp.value.replace(/[−–]/g,'-').replace(/,/g,'').replace(/\s/g,'')),t=Math.abs(q.a*q.tol),g=0;
+  if(!isNaN(v)){if(Math.abs(v-q.a)<=t)g=q.marks;else if(q.signPartial&&Math.abs(-v-q.a)<=t)g=q.marks-1;}
+  inp.disabled=true;inp.classList.add(g===q.marks?'ok':'bad');return g;}};};
+R.spot=function(q,box){var shapes=q.hot.map(function(h){var p=h[2];return h[1]==='circle'?'<circle class="hot" data-h="'+h[0]+'" cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'"/>':'<rect class="hot" data-h="'+h[0]+'" x="'+p[0]+'" y="'+p[1]+'" width="'+p[2]+'" height="'+p[3]+'" rx="8"/>';}).join('');
+ box.innerHTML='<div class="fig spot">'+q.svg.replace('</svg>',shapes+'</svg>')+'</div><p class="note">Click on the diagram, then lock in your answer.</p>';
+ var sel=null;box.querySelectorAll('.hot').forEach(function(h){h.addEventListener('click',function(){if(locked)return;box.querySelectorAll('.hot').forEach(function(x){x.classList.remove('pick');});h.classList.add('pick');sel=h.dataset.h;ready(true);});});
+ return {mark:function(){box.querySelectorAll('.hot').forEach(function(h){if(h.dataset.h===q.a)h.classList.add('right');else if(h.dataset.h===sel)h.classList.add('wrong');});return sel===q.a?q.marks:0;}};};
+R.tiles=function(q,box){box.innerHTML='<p class="formula">'+q.formula+'</p><div class="built" id="built"><span class="ph">Tap the tiles in order to build the name</span></div><p class="note">Preview: <b id="prev">—</b></p><div class="bank" id="tbank"></div>';
+ var used=[];shuffle(q.tiles.map(function(_,i){return i;})).forEach(function(i){var b=document.createElement('button');b.type='button';b.className='tile';b.dataset.i=i;b.textContent=q.tiles[i].trim();$('tbank').appendChild(b);});
+ function name(){return used.map(function(i){return q.tiles[i];}).join('');}
+ function draw(){$('built').innerHTML=used.length?used.map(function(i,k){return '<button type="button" class="tile in" data-k="'+k+'">'+esc(q.tiles[i].trim())+'</button>';}).join(''):'<span class="ph">Tap the tiles in order to build the name</span>';
+  $('prev').textContent=name()||'—';$('tbank').querySelectorAll('.tile').forEach(function(b){b.classList.toggle('usedt',used.indexOf(+b.dataset.i)>=0);});ready(used.length>0);}
+ $('tbank').onclick=function(e){var b=e.target.closest('.tile');if(!b||locked||used.indexOf(+b.dataset.i)>=0)return;used.push(+b.dataset.i);draw();};
+ $('built').onclick=function(e){var b=e.target.closest('.tile');if(!b||locked)return;used.splice(+b.dataset.k,1);draw();};
+ return {mark:function(){var ok=q.a.indexOf(name())>=0;$('built').classList.add(ok?'ok':'bad');return ok?q.marks:0;}};};
+R.arrows=function(q,box){var arrows=[],sel=null;
+ box.innerHTML='<div class="fig arw"><svg id="arSvg" viewBox="'+q.vb+'"></svg></div><p class="note">Click where an arrow starts (a lone pair or a bond), then the atom it goes to. Click an arrow to remove it. <span class="row" style="display:inline-flex;gap:8px;margin-left:6px"><button type="button" class="ghost sm" id="arUndo">Undo</button><button type="button" class="ghost sm" id="arClr">Clear</button></span></p>';
+ var svg=$('arSvg');
+ var defs='<defs>'+[['n','#2E86AB'],['ok','#2F7D6D'],['bad','#B8344A'],['ans','#7B4FA0']].map(function(k){return '<marker id="m-'+k[0]+'" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="'+k[1]+'"/></marker>';}).join('')+'</defs>';
+ function pt(id){return q.src.filter(function(s){return s.id===id;})[0]||q.tg.filter(function(t){return t.id===id;})[0];}
+ function path(a){var s=pt(a.f),t=pt(a.t),c=q.cen,dx=t.x-s.x,dy=t.y-s.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,px=-uy,py=ux,mx=(s.x+t.x)/2,my=(s.y+t.y)/2,lng=len>=80,k=lng?Math.max(28,len*.25):55,al=lng?len*.3:0;
+  function d(x,y){return Math.hypot(x-c[0],y-c[1]);}
+  if(d(mx-px*k,my-py*k)>d(mx+px*k,my+py*k)+1){px=-px;py=-py;}
+  var c1=[s.x+ux*al+px*k,s.y+uy*al+py*k],c2=[t.x-ux*al+px*k,t.y-uy*al+py*k],v1=Math.hypot(c1[0]-s.x,c1[1]-s.y),v2=Math.hypot(c2[0]-t.x,c2[1]-t.y);
+  var sx=s.x+(c1[0]-s.x)/v1*5,sy=s.y+(c1[1]-s.y)/v1*5,ex=t.x+(c2[0]-t.x)/v2*18,ey=t.y+(c2[1]-t.y)/v2*18,f=function(n){return n.toFixed(1);};
+  return 'M'+f(sx)+','+f(sy)+' C'+f(c1[0])+','+f(c1[1])+' '+f(c2[0])+','+f(c2[1])+' '+f(ex)+','+f(ey);}
+ function draw(){var h=defs+q.draw;
+  if(!locked){h+=q.tg.map(function(t){return '<circle class="hit tgt'+(sel?' on':'')+'" cx="'+t.x+'" cy="'+t.y+'" r="14" data-t="'+t.id+'"/>';}).join('');
+   h+=q.src.map(function(s){return s.w?'<rect class="hit src'+(sel===s.id?' sel':'')+'" x="'+(s.x-s.w/2)+'" y="'+(s.y-s.h/2)+'" width="'+s.w+'" height="'+s.h+'" rx="6" data-s="'+s.id+'"/>':'<circle class="hit src'+(sel===s.id?' sel':'')+'" cx="'+s.x+'" cy="'+s.y+'" r="10" data-s="'+s.id+'"/>';}).join('');}
+  h+=arrows.map(function(a,i){return '<path class="arr '+(a.st||'')+'" d="'+path(a)+'" marker-end="url(#m-'+(a.st||'n')+')" data-i="'+i+'"/>';}).join('');
+  svg.innerHTML=h;ready(arrows.length>0);}
+ svg.addEventListener('click',function(e){if(locked)return;var a=e.target.closest('[data-i]'),s=e.target.closest('[data-s]'),t=e.target.closest('[data-t]');
+  if(a)arrows.splice(+a.dataset.i,1);else if(s)sel=sel===s.dataset.s?null:s.dataset.s;
+  else if(t&&sel){if(!arrows.some(function(x){return x.f===sel&&x.t===t.dataset.t;}))arrows.push({f:sel,t:t.dataset.t});sel=null;}
+  draw();});
+ $('arUndo').onclick=function(){if(!locked){arrows.pop();sel=null;draw();}};$('arClr').onclick=function(){if(!locked){arrows=[];sel=null;draw();}};
+ draw();
+ return {mark:function(){var used={};arrows.forEach(function(a){var k=-1;q.ok.forEach(function(o,j){if(k<0&&!used[j]&&o.f.indexOf(a.f)>=0&&o.t===a.t)k=j;});if(k>=0){used[k]=1;a.st='ok';}else a.st='bad';});
+  var c=Object.keys(used).length,extra=Math.max(0,arrows.length-q.ok.length);
+  q.ok.forEach(function(o,j){if(!used[j])arrows.push({f:o.f[0],t:o.t,st:'ans'});});sel=null;draw();
+  $('arUndo').disabled=$('arClr').disabled=true;return Math.max(0,c-extra);}};};
+
+/* ---------- flow ---------- */
+function ready(on){$('lock').disabled=!on||locked;}
+function dots(){$('dots').innerHTML=QS.map(function(q,i){var r=res[i],c=i===cur?'now':r?(r.got===q.marks?'good':r.got>0?'half':'bad'):'';return '<span class="dot '+c+'" title="Question '+(i+1)+'"></span>';}).join('');}
+function show(){var q=QS[cur];locked=false;picked=null;var ob=$('qbody'),nb=ob.cloneNode(false);ob.parentNode.replaceChild(nb,ob);
+ $('qstep').innerHTML='Question '+(cur+1)+' of '+N+' · '+KIND[q.type];
+ $('qmarks').textContent='['+q.marks+' mark'+(q.marks>1?'s':'')+']';
+ $('qtext').innerHTML=q.type==='ar'?'Decide whether each statement is true, and whether the reason explains the assertion.':q.q;
+ $('qfb').innerHTML='';$('lock').classList.remove('hidden');$('next').classList.add('hidden');$('lock').disabled=true;
+ st=R[q.type](q,$('qbody'));dots();window.scrollTo({top:0,behavior:'smooth'});}
+$('lock').onclick=function(){if(locked)return;var q=QS[cur];locked=true;if(picked){picked.classList.remove('sel');picked=null;}
+ var g=Math.max(0,Math.min(q.marks,Math.round(st.mark()*100)/100));g=Math.floor(g+1e-9);res[cur]={got:g};
+ $('qbody').querySelectorAll('.chipq,.tile,.ob').forEach(function(b){b.disabled=true;});
+ var cls=g===q.marks?'good':g>0?'half':'bad';
+ $('qfb').innerHTML='<div class="fb '+cls+'"><b>'+g+' / '+q.marks+' mark'+(q.marks>1?'s':'')+'.</b> '+q.why+'</div>';
+ if(g===q.marks)Vanessa.right(true);else if(g>0)Vanessa.right(false);else Vanessa.wrong();
+ $('lock').classList.add('hidden');$('next').classList.remove('hidden');$('next').textContent=cur<N-1?'Next question →':'See our results →';$('lock').disabled=true;upd();dots();};
+$('next').onclick=function(){if(cur<N-1){cur++;show();}else summary();};
+
+/* ---------- summary and results ---------- */
+function summary(){var g=got();att=rsAttempt(QZ.act);$('quiz').classList.add('hidden');$('sum').classList.remove('hidden');dots();
+ $('sumTitle').textContent='Round '+QZ.n+' complete: '+team;
+ $('sumBig').textContent=g+' / '+TOTAL;
+ $('sumTable').innerHTML='<tr><th>Question</th><th>Type</th><th>Marks</th></tr>'+QS.map(function(q,i){return '<tr><td>'+(i+1)+'</td><td>'+KIND[q.type]+'</td><td>'+res[i].got+' / '+q.marks+'</td></tr>';}).join('');
+ $('sumSend').innerHTML=rsBox('rsGo','rsMsg');
+ $('rsGo').onclick=function(){rsSend(rsURL(QZ.act,rsParts(),att,startT),'rsMsg');};
+ Vanessa.finish(g,TOTAL,null);window.scrollTo({top:0,behavior:'smooth'});}
+function rsParts(){var p=[],k=0;QS.forEach(function(q,i){for(var j=0;j<q.marks;j++){k++;p.push(['R1Q'+k,j<res[i].got]);}});return p;}
+})();
+
+</script>
+<script>
+/* ===== scribble pad: strokes kept in CSS pixels, redrawn on resize; keeps clear of Vanessa ===== */
+(function(){
+var pad=document.getElementById('pad'),cv=document.getElementById('padCv'),ctx=cv.getContext('2d');
+var H=360,strokes=[],hist=[],cur=null,tool='pen',col='#1B1F3B',penSeen=false;
+function size(){var w=cv.clientWidth,d=window.devicePixelRatio||1;cv.style.height=H+'px';cv.width=Math.round(w*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);draw();}
+function line(s){if(!s.p.length)return;ctx.strokeStyle=s.c;ctx.lineWidth=3;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(s.p[0][0],s.p[0][1]);
+ if(s.p.length===1)ctx.lineTo(s.p[0][0]+.1,s.p[0][1]);for(var i=1;i<s.p.length;i++)ctx.lineTo(s.p[i][0],s.p[i][1]);ctx.stroke();}
+function draw(){ctx.clearRect(0,0,cv.width,cv.height);strokes.forEach(line);if(cur&&!cur.erase)line(cur);}
+function pt(e){var r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function eraseAt(p){var keep=[],gone=[];strokes.forEach(function(s){(s.p.some(function(q){return Math.hypot(q[0]-p[0],q[1]-p[1])<16;})?gone:keep).push(s);});
+ if(gone.length){strokes=keep;hist.push({t:'erase',s:gone});draw();}}
+cv.addEventListener('pointerdown',function(e){
+ if(e.pointerType==='pen')penSeen=true; /* canvas stays touch-action:none so the stylus always draws (pan-y made Edge scroll the page with the pen) */
+ if(penSeen&&e.pointerType==='touch')return; /* palm rejection once a stylus is in use */
+ e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}
+ var p=pt(e);if(tool==='eraser'||e.buttons===32){cur={erase:true};eraseAt(p);return;}
+ cur={p:[p],c:col};draw();});
+cv.addEventListener('pointermove',function(e){if(!cur)return;var p=pt(e);if(cur.erase){eraseAt(p);return;}cur.p.push(p);draw();});
+function end(){if(!cur)return;if(!cur.erase){strokes.push(cur);hist.push({t:'add',s:cur});}cur=null;draw();}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+function setTool(t){tool=t;[].forEach.call(pad.querySelectorAll('[data-pt]'),function(b){b.classList.toggle('on',b.dataset.pt===t);});}
+[].forEach.call(pad.querySelectorAll('[data-pt]'),function(b){b.onclick=function(){setTool(b.dataset.pt);};});
+[].forEach.call(pad.querySelectorAll('[data-pc]'),function(b){b.onclick=function(){col=b.dataset.pc;setTool('pen');
+ [].forEach.call(pad.querySelectorAll('[data-pc]'),function(x){x.classList.toggle('on',x===b);});};});
+document.getElementById('padUndo').onclick=function(){var h=hist.pop();if(!h)return;if(h.t==='add')strokes=strokes.filter(function(s){return s!==h.s;});else if(h.t==='erase')strokes=strokes.concat(h.s);else strokes=h.s;draw();};
+document.getElementById('padClear').onclick=function(){if(!strokes.length)return;hist.push({t:'clear',s:strokes});strokes=[];draw();};
+document.getElementById('padTall').onclick=function(){H=Math.min(H+240,1440);size();};
+document.getElementById('padSave').onclick=function(){var o=document.createElement('canvas'),d=window.devicePixelRatio||1;o.width=cv.width;o.height=cv.height;var c=o.getContext('2d');
+ c.fillStyle='#FFFFFF';c.fillRect(0,0,o.width,o.height);c.drawImage(cv,0,0);var a=document.createElement('a');a.download='Scribble_pad.png';a.href=o.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();};
+/* keep the pad's right edge clear of Vanessa (full card or the small badge) */
+function clear(){pad.style.marginRight='0px';var vn=document.getElementById('vn'),mini=document.getElementById('vn-mini'),el=null;
+ if(vn&&!vn.classList.contains('vn-hide'))el=vn.querySelector('.vn-card')||vn;else if(mini&&!mini.classList.contains('vn-hide'))el=mini;
+ if(el){var v=el.getBoundingClientRect(),p=pad.getBoundingClientRect();var need=p.right-(v.left-12);if(need>0)pad.style.marginRight=Math.min(need,p.width*0.45)+'px';}
+ size();}
+window.addEventListener('resize',clear);
+['vn-x','vn-mini'].forEach(function(id){var b=document.getElementById(id);if(b)b.addEventListener('click',function(){setTimeout(clear,60);});});
+setTimeout(clear,50);
+})();
+</script>
+</body></html>
